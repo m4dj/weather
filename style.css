@@ -1114,11 +1114,11 @@ body.map-light .wind-speed-text {
 .timeline-dock {
   position: absolute;
   left: 50%;
-  bottom: 18px;
+  bottom: 12px;
   transform: translateX(-50%);
   z-index: 500;
   width: min(640px, calc(100vw - 32px));
-  padding: 10px 14px;
+  padding: 7px 11px;
   background: var(--hud-surface);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -1126,20 +1126,20 @@ body.map-light .wind-speed-text {
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
 .timeline-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .day-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1149,14 +1149,15 @@ body.map-light .wind-speed-text {
 }
 
 .day-tab {
-  padding: 5px 10px;
+  padding: 3px 8px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -1177,28 +1178,28 @@ body.map-light .wind-speed-text {
 .timeline-readout {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .forecast-datetime {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
 }
 
 .speed-btn {
-  padding: 3px 7px;
+  padding: 2px 6px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--hud-border);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast);
@@ -1212,11 +1213,11 @@ body.map-light .wind-speed-text {
 .timeline-hourly-strip {
   display: flex;
   align-items: stretch;
-  gap: 3px;
+  gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
-  padding: 2px 1px;
+  padding: 2px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -1227,16 +1228,16 @@ body.map-light .wind-speed-text {
 
 .hour-chip {
   flex: 0 0 auto;
-  min-width: 34px;
+  min-width: 31px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 3px;
+  gap: 1px;
+  padding: 2px 2px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   color: var(--text-secondary);
   cursor: pointer;
   scroll-snap-align: center;
@@ -1262,7 +1263,7 @@ body.map-light .wind-speed-text {
 .hour-chip-time {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 500;
   line-height: 1;
   color: var(--text-muted);
@@ -1277,20 +1278,20 @@ body.map-light .wind-speed-text {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
 }
 
 .hour-chip-icon svg {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   display: block;
 }
 
 .hour-chip-temp {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1;
   color: var(--text-primary);
@@ -1299,15 +1300,15 @@ body.map-light .wind-speed-text {
 .timeline-scrubber-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
 }
 
 .play-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   background: var(--accent);
   border: none;
@@ -1327,15 +1328,15 @@ body.map-light .wind-speed-text {
 }
 
 .play-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
 }
 
 .slider-track-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -1343,7 +1344,7 @@ body.map-light .wind-speed-text {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.16);
   outline: none;
@@ -1353,8 +1354,8 @@ body.map-light .wind-speed-text {
 .hour-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid #0b0f15;
@@ -1368,8 +1369,8 @@ body.map-light .wind-speed-text {
 }
 
 .hour-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid #0b0f15;
@@ -1382,7 +1383,8 @@ body.map-light .wind-speed-text {
   justify-content: space-between;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 9.5px;
+  line-height: 1;
   color: var(--text-muted);
   user-select: none;
 }
@@ -1411,18 +1413,18 @@ body.map-light .map-attribution-bar {
 /* Responsive Adjustments */
 @media (max-width: 960px) {
   .map-attribution-bar {
-    bottom: 168px;
+    bottom: 132px;
     left: 12px;
     font-size: 10px;
   }
 
   .floating-legend {
-    bottom: 168px;
+    bottom: 132px;
     right: 12px;
   }
 
   .point-inspect {
-    bottom: 184px;
+    bottom: 148px;
     left: 12px;
   }
 }
@@ -1535,24 +1537,29 @@ body.map-light .map-attribution-bar {
   }
 
   .timeline-dock {
-    bottom: 10px;
+    bottom: 8px;
     width: calc(100vw - 20px);
-    padding: 8px 10px;
-    gap: 6px;
+    padding: 6px 9px;
+    gap: 4px;
   }
 
   .day-tab {
-    padding: 4px 7px;
-    font-size: 11px;
+    padding: 2px 6px;
+    font-size: 10.5px;
   }
 
   .forecast-datetime {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   .play-btn {
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .play-btn svg {
+    width: 10px;
+    height: 10px;
   }
 
   .slider-ticks {
@@ -1564,13 +1571,13 @@ body.map-light .map-attribution-bar {
   }
 
   .map-attribution-bar {
-    bottom: 150px;
+    bottom: 112px;
     left: 10px;
     font-size: 9.5px;
   }
 
   .point-inspect {
-    bottom: 168px;
+    bottom: 130px;
     left: 10px;
   }
 }

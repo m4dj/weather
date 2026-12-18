@@ -649,7 +649,7 @@ export class WeatherLayersController {
       if (!Number.isFinite(pt.temp) || !bounds.contains([pt.lat, pt.lon])) continue;
       const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
       // Keep away from top HUD & bottom timeline edges
-      if (screen.y < 68 || screen.y > this.canvas.height - 150) continue;
+      if (screen.y < 68 || screen.y > this.canvas.height - 120) continue;
       if (screen.x < 32 || screen.x > this.canvas.width - 32) continue;
       visibleCandidates.push({ index: i, pt, screen });
     }
@@ -739,7 +739,7 @@ export class WeatherLayersController {
       const pt = this.snapshot.values[i];
       if (!Number.isFinite(pt.windSpeed) || !bounds.contains([pt.lat, pt.lon])) continue;
       const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
-      if (screen.y < 70 || screen.y > this.canvas.height - 150) continue;
+      if (screen.y < 70 || screen.y > this.canvas.height - 120) continue;
       if (screen.x < 36 || screen.x > this.canvas.width - 36) continue;
 
       const overlaps = acceptedScreens.some(
