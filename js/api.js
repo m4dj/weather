@@ -7,6 +7,13 @@ const GEOCODING_BASE = 'https://geocoding-api.open-meteo.com/v1/search';
 
 export const MODEL_CATALOG = [
   {
+    id: 'icon_seamless',
+    label: 'ICON',
+    shortLabel: 'ICON',
+    description: 'DWD blend · 2.2 km Alps (D2→EU)',
+    resolution: '2–11 km',
+  },
+  {
     id: 'ecmwf_ifs',
     label: 'ECMWF IFS',
     shortLabel: 'ECMWF IFS',
@@ -14,39 +21,18 @@ export const MODEL_CATALOG = [
     resolution: '9 km',
   },
   {
-    id: 'ecmwf_aifs025_single',
-    label: 'ECMWF AIFS',
-    shortLabel: 'ECMWF AIFS',
-    description: 'ECMWF AI forecasting system',
-    resolution: '25 km',
-  },
-  {
-    id: 'gfs_seamless',
-    label: 'GFS',
-    shortLabel: 'GFS',
-    description: 'NOAA global seamless',
-    resolution: '13 km',
-  },
-  {
-    id: 'icon_seamless',
-    label: 'ICON',
-    shortLabel: 'ICON',
-    description: 'DWD global & regional blend',
-    resolution: '2–11 km',
+    id: 'icon_d2',
+    label: 'ICON-D2',
+    shortLabel: 'ICON-D2',
+    description: 'Ultra high-res Alps & passes (48h)',
+    resolution: '2.2 km',
   },
   {
     id: 'icon_eu',
     label: 'ICON-EU',
     shortLabel: 'ICON-EU',
-    description: 'DWD high-res Europe',
+    description: 'DWD high-res Europe (4 days)',
     resolution: '7 km',
-  },
-  {
-    id: 'icon_d2',
-    label: 'ICON-D2',
-    shortLabel: 'ICON-D2',
-    description: 'DWD Central Europe (48h)',
-    resolution: '2.2 km',
   },
   {
     id: 'arpege_europe',
@@ -61,6 +47,20 @@ export const MODEL_CATALOG = [
     shortLabel: 'Best Match',
     description: 'Open-Meteo automatic blend',
     resolution: 'Auto',
+  },
+  {
+    id: 'ecmwf_aifs025_single',
+    label: 'ECMWF AIFS',
+    shortLabel: 'ECMWF AIFS',
+    description: 'ECMWF AI forecasting system',
+    resolution: '25 km',
+  },
+  {
+    id: 'gfs_seamless',
+    label: 'GFS',
+    shortLabel: 'GFS',
+    description: 'NOAA global seamless',
+    resolution: '13 km',
   },
 ];
 

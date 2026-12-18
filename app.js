@@ -56,7 +56,7 @@ const state = {
   hourInDay: new Date().getHours(), // 0..23.99 float during smooth playback
   isPlaying: false,
   speedIndex: 0,
-  activeModelId: 'ecmwf_ifs',
+  activeModelId: 'icon_seamless',
   availableModels: MODEL_CATALOG.map((m) => ({
     ...m,
     supportedDays: [true, true, true, true],
