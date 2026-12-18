@@ -196,14 +196,14 @@ export function renderModelOptions(
 
 export const MAP_STYLES = [
   {
-    id: 'voyager',
+    id: 'vivid',
     label: 'Vivid Day',
     description: 'Bright Google-style roads & terrain',
     swatch: 'linear-gradient(135deg, #f8fafc 0%, #fde68a 48%, #93c5fd 100%)',
     isLight: true,
-    attribution: 'Map: © CARTO · © OpenStreetMap',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    options: { subdomains: 'abcd', maxZoom: 19 },
+    attribution: 'Map: © Esri · OpenStreetMap',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    options: { maxNativeZoom: 18, maxZoom: 19 },
   },
   {
     id: 'osm',
@@ -241,9 +241,11 @@ export const MAP_STYLES = [
     description: 'Clean neutral night cartography',
     swatch: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%)',
     isLight: false,
-    attribution: 'Map: © CARTO · © OpenStreetMap',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    options: { subdomains: 'abcd', maxZoom: 19 },
+    attribution: 'Map: © Esri · Canvas Dark',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    overlayUrl:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    options: { maxNativeZoom: 16, maxZoom: 19 },
   },
 ];
 

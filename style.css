@@ -64,8 +64,8 @@ body {
   transition: filter 220ms ease;
 }
 
-body[data-map-style="voyager"] .leaflet-tile-pane {
-  filter: brightness(102%) contrast(106%) saturate(126%);
+body[data-map-style="vivid"] .leaflet-tile-pane {
+  filter: brightness(103%) contrast(104%) saturate(118%);
 }
 
 body[data-map-style="osm"] .leaflet-tile-pane {

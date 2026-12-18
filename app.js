@@ -65,7 +65,7 @@ const state = {
     LAYER_DEFINITIONS.filter((l) => l.defaultEnabled).map((l) => l.id)
   ),
   thermalPaletteId: localStorage.getItem('weather_m4dj_palette') || 'blue_red',
-  mapStyleId: localStorage.getItem('weather_m4dj_map_style_v3') || 'voyager',
+  mapStyleId: localStorage.getItem('weather_m4dj_map_style_v4') || 'vivid',
   currentGridSpec: null,
   gridData: null,
   currentSnapshot: null,
@@ -493,15 +493,21 @@ function applyMapStyle(styleId) {
   if (activeTileLayer) {
     map.removeLayer(activeTileLayer);
   }
-  activeTileLayer = L.tileLayer(style.url, style.options).addTo(map);
-  activeTileLayer.bringToBack();
+  if (style.overlayUrl) {
+    const baseLayer = L.tileLayer(style.url, { ...style.options, zIndex: 1 });
+    const refLayer = L.tileLayer(style.overlayUrl, { ...style.options, zIndex: 2 });
+    activeTileLayer = L.layerGroup([baseLayer, refLayer]).addTo(map);
+  } else {
+    activeTileLayer = L.tileLayer(style.url, style.options).addTo(map);
+    activeTileLayer.bringToBack();
+  }
 
   renderMapStyleOptions(
     dom.mapStyleOptions,
     state.mapStyleId,
     handleSelectMapStyle
   );
-  localStorage.setItem('weather_m4dj_map_style_v3', style.id);
+  localStorage.setItem('weather_m4dj_map_style_v4', style.id);
 }
 
 function handleSelectMapStyle(styleId) {
