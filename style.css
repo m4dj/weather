@@ -120,6 +120,26 @@ body.map-light .leaflet-container {
   transition: opacity var(--transition-fast), color var(--transition-fast);
 }
 
+.temp-weather-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
+.temp-weather-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+body.map-light .temp-weather-icon {
+  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.42)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.95));
+}
+
 .temp-label-dot {
   width: 6px;
   height: 6px;
@@ -255,12 +275,12 @@ body.map-light .wind-speed-text {
   display: inline-flex;
   align-items: baseline;
   align-self: center;
-  gap: 6px;
-  padding: 4px 9px;
-  background: rgba(13, 18, 26, 0.8);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--hud-border);
+  gap: 7px;
+  padding: 5px 10px;
+  background: rgba(11, 15, 23, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
   border-radius: var(--radius-sm);
   user-select: none;
 }
@@ -269,15 +289,42 @@ body.map-light .wind-speed-text {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.11em;
-  color: #f8fafc;
   white-space: nowrap;
+  background: linear-gradient(
+    108deg,
+    #f8fafc 0%,
+    #f8fafc 36%,
+    #38bdf8 48%,
+    #7dd3fc 52%,
+    #38bdf8 56%,
+    #f8fafc 68%,
+    #f8fafc 100%
+  );
+  background-size: 260% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleBlueSweep 4.2s ease-in-out infinite;
+}
+
+@keyframes titleBlueSweep {
+  0%,
+  30% {
+    background-position: 120% 0;
+  }
+  75%,
+  100% {
+    background-position: -60% 0;
+  }
 }
 
 .brand-author {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #fbbf24;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
   white-space: nowrap;
 }
 
@@ -925,6 +972,74 @@ body.map-light .wind-speed-text {
   color: var(--text-primary);
 }
 
+.inspect-cond {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-sans);
+}
+
+.inspect-cond svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.hud-install-btn {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.hud-install-btn .btn-icon {
+  color: var(--accent);
+}
+
+.ios-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(7, 10, 16, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.ios-modal-card {
+  width: min(320px, 100%);
+  padding: 18px;
+  background: var(--hud-surface-strong);
+  border: 1px solid var(--hud-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+}
+
+.ios-modal-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ios-modal-text {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.ios-modal-close {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: #091018;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Error Banner */
 .error-banner {
   position: absolute;
@@ -1305,5 +1420,10 @@ body.map-light .map-attribution-bar {
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .brand-title {
+    background: none;
+    color: #f8fafc;
   }
 }

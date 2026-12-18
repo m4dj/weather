@@ -16,6 +16,14 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b0f15" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Weather m4dj" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -108,17 +116,31 @@
               id="map-theme-toggle"
               class="hud-btn"
               type="button"
-              aria-pressed="false"
-              title="Switch between Dark and Light map"
+              aria-pressed="true"
+              title="Switch between Light and Dark map"
             >
-              <svg id="icon-sun" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <svg id="icon-sun" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
               </svg>
-              <svg id="icon-moon" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <svg id="icon-moon" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
-              <span id="map-theme-label" class="btn-label">Light map</span>
+              <span id="map-theme-label" class="btn-label">Dark map</span>
+            </button>
+
+            <button
+              id="pwa-install-btn"
+              class="hud-btn hud-install-btn hidden"
+              type="button"
+              title="Install WEATHER APP on your device"
+              aria-label="Install app"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" />
+              </svg>
+              <span class="btn-label">Install</span>
             </button>
           </div>
         </header>
@@ -216,7 +238,7 @@
       <!-- Point Inspection Readout (appears on map click/tap) -->
       <div id="point-inspect" class="point-inspect hidden" role="status" aria-live="polite">
         <div class="inspect-header">
-          <span id="inspect-coords" class="inspect-coords">46.06°N, 14.51°E</span>
+          <span id="inspect-coords" class="inspect-coords">45.96°N, 13.65°E</span>
           <button id="inspect-close" class="icon-btn inspect-close" type="button" aria-label="Close coordinate readout">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12" />
@@ -224,6 +246,18 @@
           </button>
         </div>
         <div id="inspect-values" class="inspect-values"></div>
+      </div>
+
+      <!-- iOS Install Guide Modal -->
+      <div id="ios-install-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+        <div class="ios-modal-card">
+          <h3 id="ios-install-title" class="ios-modal-title">Install WEATHER APP</h3>
+          <p class="ios-modal-text">
+            1. Tap the <strong>Share</strong> icon in Safari.<br />
+            2. Scroll down and tap <strong>Add to Home Screen</strong>.
+          </p>
+          <button id="ios-install-close" class="ios-modal-close" type="button">Close</button>
+        </div>
       </div>
 
       <!-- Bottom: Forecast Timeline & Day Selector -->

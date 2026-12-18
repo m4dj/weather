@@ -6,6 +6,8 @@ import {
   LAYER_DEFINITIONS,
   THERMAL_PALETTES,
   getThermalPalette,
+  getWeatherConditionLabel,
+  getWeatherIconSvg,
 } from './layers.js';
 
 export function formatHourDisplay(dayDateStr, hourFloat) {
@@ -315,7 +317,11 @@ export function renderPointInspection(coordsEl, valuesEl, lat, lon, sample) {
       ? `${sample.apparentTemp.toFixed(1)} °C`
       : '-- °C';
 
+  const condLabel = getWeatherConditionLabel(sample.weatherCode);
+  const condIcon = getWeatherIconSvg(sample.weatherCode, sample.isDay);
+
   const metrics = [
+    { label: 'Condition', val: `<span class="inspect-cond">${condIcon}<span>${condLabel}</span></span>` },
     { label: 'Temperature', val: `${sample.temp.toFixed(1)} °C` },
     { label: 'Feels like', val: feelsStr },
     { label: 'Precipitation', val: `${sample.precip.toFixed(1)} mm/h` },

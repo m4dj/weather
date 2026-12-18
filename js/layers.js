@@ -145,6 +145,50 @@ export function temperatureToCssColor(temp, paletteId = 'blue_red') {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+export function getWeatherConditionLabel(code) {
+  if (code === null || code === undefined) return 'Unknown';
+  if (code === 0) return 'Clear sky';
+  if (code === 1) return 'Mainly clear';
+  if (code === 2) return 'Partly cloudy';
+  if (code === 3) return 'Overcast';
+  if (code === 45 || code === 48) return 'Fog';
+  if (code >= 51 && code <= 57) return 'Drizzle';
+  if (code >= 61 && code <= 67) return 'Rain';
+  if (code >= 71 && code <= 77) return 'Snow';
+  if (code >= 80 && code <= 82) return 'Rain showers';
+  if (code === 85 || code === 86) return 'Snow showers';
+  if (code >= 95) return 'Thunderstorm';
+  return 'Cloudy';
+}
+
+export function getWeatherIconSvg(code, isDay = true) {
+  // Compact 14x14 crisp vector weather icons
+  if (code === 0) {
+    return isDay
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#fbbf24"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="#cbd5e1" stroke="#cbd5e1" stroke-width="1.6"><path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>`;
+  }
+  if (code === 1 || code === 2) {
+    return isDay
+      ? `<svg viewBox="0 0 24 24" fill="none"><circle cx="15.5" cy="8.5" r="3.8" fill="#fbbf24"/><path d="M7.5 18h9.5a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.32-1.15A3.6 3.6 0 0 0 7.5 18z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none"><path d="M18.5 11.5a4.2 4.2 0 0 1-5-5 4.2 4.2 0 1 0 5 5z" fill="#cbd5e1"/><path d="M6.5 18.5h9a3.2 3.2 0 0 0 .35-6.38 4.5 4.5 0 0 0-8.7-1.05A3.3 3.3 0 0 0 6.5 18.5z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/></svg>`;
+  }
+  if (code === 45 || code === 48) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M6 13.5h12M4 18h14"/></svg>`;
+  }
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14.5z" fill="#cbd5e1"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/></svg>`;
+  }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14.5z" fill="#e2e8f0"/><circle cx="8.5" cy="18.5" r="1.3" fill="#bae6fd"/><circle cx="12.5" cy="19.5" r="1.3" fill="#bae6fd"/><circle cx="16.5" cy="18.5" r="1.3" fill="#bae6fd"/></svg>`;
+  }
+  if (code >= 95) {
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14z" fill="#94a3b8"/><path d="M13 14l-2.5 4h3L11.5 22" stroke="#fbbf24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+  // Overcast / default cloud (code 3 or fallback)
+  return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 17h11a3.6 3.6 0 0 0 .42-7.18 5 5 0 0 0-9.68-1.18A3.7 3.7 0 0 0 6.5 17z" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/></svg>`;
+}
+
 const PRECIP_STOPS = [
   [0.05, [56, 189, 248]],
   [1.0, [37, 99, 235]],
@@ -640,9 +684,11 @@ export class WeatherLayersController {
     }
 
     // Create or update kept markers in-place for flicker-free playback
+    const isDay = this.snapshot.isDay ?? true;
     for (const [idx, pt] of kept.entries()) {
       const text = `${pt.temp.toFixed(decimals)}°`;
       const dotColor = temperatureToCssColor(pt.temp, this.thermalPaletteId);
+      const weatherKey = `${pt.weatherCode ?? 'none'}:${isDay ? 1 : 0}`;
       const existing = this.tempMarkers.get(idx);
 
       if (existing) {
@@ -651,14 +697,20 @@ export class WeatherLayersController {
         if (el) {
           const valSpan = el.querySelector('.temp-label-val');
           const dotSpan = el.querySelector('.temp-label-dot');
+          const iconSpan = el.querySelector('.temp-weather-icon');
           if (valSpan) valSpan.textContent = text;
           if (dotSpan) dotSpan.style.backgroundColor = dotColor;
+          if (iconSpan && iconSpan.dataset.weatherKey !== weatherKey) {
+            iconSpan.dataset.weatherKey = weatherKey;
+            iconSpan.innerHTML = getWeatherIconSvg(pt.weatherCode, isDay);
+          }
         }
       } else {
+        const iconSvg = getWeatherIconSvg(pt.weatherCode, isDay);
         const icon = L.divIcon({
           className: 'temp-marker-icon',
           iconSize: [0, 0],
-          html: `<div class="temp-label"><span class="temp-label-dot" style="background:${dotColor}"></span><span class="temp-label-val">${text}</span></div>`,
+          html: `<div class="temp-label"><span class="temp-weather-icon" data-weather-key="${weatherKey}">${iconSvg}</span><span class="temp-label-dot" style="background:${dotColor}"></span><span class="temp-label-val">${text}</span></div>`,
         });
         const marker = L.marker([pt.lat, pt.lon], {
           icon,

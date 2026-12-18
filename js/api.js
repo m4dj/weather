@@ -196,6 +196,7 @@ export async function fetchGridForecast(gridSpec, modelId, signal) {
       'wind_direction_10m',
       'snowfall',
       'pressure_msl',
+      'weather_code',
     ].join(',')
   );
   url.searchParams.set('forecast_days', '4');
@@ -242,6 +243,7 @@ export async function fetchGridForecast(gridSpec, modelId, signal) {
         wind_direction_10m: h.wind_direction_10m || [],
         snowfall: h.snowfall || [],
         pressure_msl: h.pressure_msl || [],
+        weather_code: h.weather_code || [],
       },
     };
   });

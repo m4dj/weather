@@ -198,6 +198,10 @@ export function buildInterpolatedGridSnapshot(gridData, hourFloat) {
   const h1 = Math.min(maxIdx, h0 + 1);
   const frac = clamped - h0;
 
+  const nearestH = Math.min(maxIdx, Math.round(clamped));
+  const localHour = nearestH % 24;
+  const isDay = localHour >= 6 && localHour <= 18;
+
   const { rows, cols, points } = gridData;
   const values = new Array(points.length);
 
@@ -219,6 +223,7 @@ export function buildInterpolatedGridSnapshot(gridData, hourFloat) {
       windDir: lerpAngleDeg(h.wind_direction_10m[h0], h.wind_direction_10m[h1], frac),
       snow: lerp(h.snowfall[h0], h.snowfall[h1], frac),
       pressure: lerp(h.pressure_msl[h0], h.pressure_msl[h1], frac),
+      weatherCode: h.weather_code?.[nearestH] ?? null,
     };
   }
 
@@ -229,6 +234,7 @@ export function buildInterpolatedGridSnapshot(gridData, hourFloat) {
     maxLat: gridData.maxLat,
     minLon: gridData.minLon,
     maxLon: gridData.maxLon,
+    isDay,
     values,
   };
 }
@@ -238,7 +244,7 @@ export function buildInterpolatedGridSnapshot(gridData, hourFloat) {
  */
 export function sampleSnapshotAt(snapshot, lat, lon) {
   if (!snapshot || !snapshot.values.length) return null;
-  const { rows, cols, minLat, maxLat, minLon, maxLon, values } = snapshot;
+  const { rows, cols, minLat, maxLat, minLon, maxLon, isDay, values } = snapshot;
 
   const u = Math.max(0, Math.min(1, (lon - minLon) / Math.max(1e-6, maxLon - minLon)));
   const v = Math.max(0, Math.min(1, (lat - minLat) / Math.max(1e-6, maxLat - minLat)));
@@ -280,6 +286,10 @@ export function sampleSnapshotAt(snapshot, lat, lon) {
   let windDir = (Math.atan2(wy, wx) * 180) / Math.PI;
   if (windDir < 0) windDir += 360;
 
+  const nearR = Math.min(rows - 1, Math.round(fy));
+  const nearC = Math.min(cols - 1, Math.round(fx));
+  const nearestPt = values[nearR * cols + nearC];
+
   return {
     temp: bilerp('temp'),
     apparentTemp: bilerp('apparentTemp'),
@@ -289,5 +299,7 @@ export function sampleSnapshotAt(snapshot, lat, lon) {
     windDir,
     snow: bilerp('snow'),
     pressure: bilerp('pressure'),
+    weatherCode: nearestPt?.weatherCode ?? null,
+    isDay: isDay ?? true,
   };
 }

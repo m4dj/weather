@@ -8,13 +8,14 @@ Instead of a traditional dashboard of cards and charts, **WEATHER APP by m4dj** 
 
 ### Key Features
 
-- **Map-First Interface**: Full-viewport interactive Leaflet map defaulting to Nova Gorica, Slovenia (~15 km exploration radius) with custom `+`/`−` zoom controls, one-tap GPS current-location centering, and a **Light / Dark** map theme toggle.
+- **Map-First Interface**: Full-viewport interactive Leaflet map defaulting to Nova Gorica, Slovenia (~15 km exploration radius) with the bright daytime OpenStreetMap view active by default, a **Dark / Light** map toggle, custom `+`/`−` zoom controls, and one-tap GPS centering.
 - **Location Search**: Real-time city, town, and pass autocomplete via the Open-Meteo Geocoding API, automatically centering and fitting the map to ~15 km around the selected destination.
 - **Interactive Forecast Timeline**: Play/pause hourly forecast animation with adjustable playback speed (`0.5×`, `1×`, `2×`), smooth temporal interpolation between hours, and manual scrubbing across **Today**, **Tomorrow**, **Day +2**, and **Day +3**.
-- **Visible-Area Daily Min/Max**: Calculates the daily minimum and maximum temperature across all sampled grid points currently visible on the map (recalculated dynamically on day change, map pan/zoom, or model switch).
+- **Visible-Area Daily Min/Max & Feels Like**: Calculates the daily minimum and maximum temperature across all sampled grid points currently visible on the map, alongside real-time **Feels like** (`apparent_temperature`) readouts.
 - **Verified Weather Model Selector**: Dynamically probes Open-Meteo to list only models genuinely supported for the visible region and selected forecast horizon (e.g., **ECMWF IFS**, **ECMWF AIFS**, **GFS**, **ICON**, and regional European models such as **ICON-EU**, **ICON-D2**, and **ARPEGE EU** when in range).
 - **6 Independent Weather Layers + Selectable Thermal Palette**:
-  - **Temperature**: Selectable thermal overlay (**Blue–Red** cold-to-hot default, **Spectrum**, or **Labels only**) + zoom-adaptive, collision-culled numerical labels.
+  - **Temperature**: Selectable thermal overlay (**Blue–Red** cold-to-hot default, **Spectrum**, or **Labels only**) + zoom-adaptive numerical labels paired with real-time WMO weather condition icons.
+- **Installable PWA**: Includes a Web App Manifest, service worker, and custom high-resolution app icons (`180×180`, `192×192`, `512×512`, and maskable `512×512`) for mobile home screen shortcuts.
   - **Precipitation**: Continuous rain intensity overlay (`mm/h`).
   - **Cloud coverage**: Translucent cloud veil (`%`).
   - **Wind speed & direction**: Directional flow arrows and speed readouts (`km/h`).

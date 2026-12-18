@@ -60,7 +60,7 @@ const state = {
     LAYER_DEFINITIONS.filter((l) => l.defaultEnabled).map((l) => l.id)
   ),
   thermalPaletteId: localStorage.getItem('weather_m4dj_palette') || 'blue_red',
-  mapTheme: localStorage.getItem('weather_m4dj_map_theme') || 'dark',
+  mapTheme: localStorage.getItem('weather_m4dj_map_theme_v2') || 'light',
   currentGridSpec: null,
   gridData: null,
   currentSnapshot: null,
@@ -97,6 +97,9 @@ const dom = {
   mapThemeLabel: document.getElementById('map-theme-label'),
   iconSun: document.getElementById('icon-sun'),
   iconMoon: document.getElementById('icon-moon'),
+  pwaInstallBtn: document.getElementById('pwa-install-btn'),
+  iosInstallModal: document.getElementById('ios-install-modal'),
+  iosInstallClose: document.getElementById('ios-install-close'),
   gpsLocate: document.getElementById('gps-locate'),
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
@@ -435,7 +438,7 @@ function applyMapTheme(theme) {
   dom.mapThemeLabel.textContent = isLight ? 'Dark map' : 'Light map';
   dom.iconSun.classList.toggle('hidden', isLight);
   dom.iconMoon.classList.toggle('hidden', !isLight);
-  localStorage.setItem('weather_m4dj_map_theme', theme);
+  localStorage.setItem('weather_m4dj_map_theme_v2', theme);
 }
 
 function setPlaying(playing) {
@@ -804,3 +807,57 @@ syncTimelineUI();
 // Start initial data load for Nova Gorica, Slovenia
 refreshRegionalModels(map.getCenter());
 loadWeatherForViewport(true);
+
+// PWA Service Worker & In-App Install Prompt
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+const isStandalone =
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+if (!isStandalone) {
+  if (isIOS && dom.pwaInstallBtn) {
+    dom.pwaInstallBtn.classList.remove('hidden');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    dom.pwaInstallBtn?.classList.remove('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    dom.pwaInstallBtn?.classList.add('hidden');
+    dom.iosInstallModal?.classList.add('hidden');
+  });
+}
+
+dom.pwaInstallBtn?.addEventListener('click', async () => {
+  if (deferredInstallPrompt) {
+    await deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice?.outcome === 'accepted') {
+      deferredInstallPrompt = null;
+      dom.pwaInstallBtn.classList.add('hidden');
+    }
+  } else if (isIOS) {
+    dom.iosInstallModal?.classList.remove('hidden');
+  }
+});
+
+dom.iosInstallClose?.addEventListener('click', () => {
+  dom.iosInstallModal?.classList.add('hidden');
+});
+
+dom.iosInstallModal?.addEventListener('click', (e) => {
+  if (e.target === dom.iosInstallModal) {
+    dom.iosInstallModal.classList.add('hidden');
+  }
+});
