@@ -13,6 +13,7 @@ import {
   boundsForRadiusKm,
   buildInterpolatedGridSnapshot,
   buildSamplingGrid,
+  computeCenterHourlyStrip,
   computeVisibleAreaMinMax,
   sampleSnapshotAt,
   shouldRefreshGrid,
@@ -22,12 +23,14 @@ import {
   formatHourDisplay,
   getDayLabels,
   renderDayTabs,
+  renderHourlyWeatherStrip,
   renderLayersMenu,
   renderLegends,
   renderModelOptions,
   renderPaletteSelector,
   renderPointInspection,
   renderSearchResults,
+  setActiveHourlyStripHour,
   updateAreaMinMaxDisplay,
   updateFeelsLikeDisplay,
 } from './js/ui.js';
@@ -104,6 +107,7 @@ const dom = {
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
   dayTabs: document.getElementById('day-tabs'),
+  hourlyWeatherStrip: document.getElementById('hourly-weather-strip'),
   forecastDatetime: document.getElementById('forecast-datetime'),
   speedToggle: document.getElementById('speed-toggle'),
   playPauseBtn: document.getElementById('play-pause-btn'),
@@ -217,6 +221,26 @@ function syncTimelineUI() {
     'aria-label',
     state.isPlaying ? 'Pause forecast animation' : 'Play forecast animation'
   );
+  setActiveHourlyStripHour(
+    dom.hourlyWeatherStrip,
+    Math.floor(state.hourInDay)
+  );
+}
+
+function updateCenterHourlyUI() {
+  const center = map.getCenter();
+  const items = computeCenterHourlyStrip(
+    state.gridData,
+    center.lat,
+    center.lng,
+    state.dayIndex
+  );
+  renderHourlyWeatherStrip(
+    dom.hourlyWeatherStrip,
+    items,
+    Math.floor(state.hourInDay),
+    handleSelectHour
+  );
 }
 
 function updateAreaMinMaxUI() {
@@ -302,6 +326,16 @@ async function loadWeatherForViewport(force = false) {
 
   if (!force && !shouldRefreshGrid(state.currentGridSpec, bounds, zoom)) {
     updateAreaMinMaxUI();
+    updateCenterHourlyUI();
+    if (state.currentSnapshot) {
+      const center = map.getCenter();
+      const centerSample = sampleSnapshotAt(
+        state.currentSnapshot,
+        center.lat,
+        center.lng
+      );
+      updateFeelsLikeDisplay(dom.areaFeelsValue, centerSample?.apparentTemp);
+    }
     return;
   }
 
@@ -330,6 +364,7 @@ async function loadWeatherForViewport(force = false) {
     );
     updateModelBadge();
     updateAreaMinMaxUI();
+    updateCenterHourlyUI();
     refreshInterpolatedFrame();
   } catch (err) {
     if (err.name === 'AbortError') return;
@@ -337,6 +372,18 @@ async function loadWeatherForViewport(force = false) {
   } finally {
     setLoading(false);
   }
+}
+
+function handleSelectHour(hour) {
+  if (state.isPlaying) {
+    state.isPlaying = false;
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+  }
+  state.hourInDay = hour;
+  refreshInterpolatedFrame();
 }
 
 function handleSelectDay(newDayIdx) {
@@ -362,6 +409,7 @@ function handleSelectDay(newDayIdx) {
     loadWeatherForViewport(true);
   } else {
     updateAreaMinMaxUI();
+    updateCenterHourlyUI();
     refreshInterpolatedFrame();
   }
 }
@@ -491,6 +539,7 @@ function animationTick(now) {
         handleSelectDay
       );
       updateAreaMinMaxUI();
+      updateCenterHourlyUI();
     }
   }
 

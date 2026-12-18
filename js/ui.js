@@ -66,6 +66,85 @@ export function renderDayTabs(container, times, activeDayIndex, onSelectDay) {
   });
 }
 
+export function renderHourlyWeatherStrip(
+  container,
+  hourlyItems,
+  activeHour,
+  onSelectHour
+) {
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!Array.isArray(hourlyItems) || hourlyItems.length === 0) {
+    return;
+  }
+
+  for (const item of hourlyItems) {
+    const isAvailable =
+      typeof item.temp === 'number' && Number.isFinite(item.temp);
+    const isActive = item.hour === activeHour;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'option';
+    btn.dataset.hour = String(item.hour);
+    btn.className = `hour-chip${isActive ? ' active' : ''}${isAvailable ? '' : ' unavailable'}`;
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    btn.disabled = !isAvailable;
+
+    const condLabel = getWeatherConditionLabel(item.weatherCode);
+    const tempStr = isAvailable ? `${Math.round(item.temp)}°` : '--';
+    btn.title = isAvailable
+      ? `${item.label}:00 · ${condLabel} · ${item.temp.toFixed(1)}°C`
+      : `${item.label}:00 · Unavailable`;
+
+    btn.innerHTML = `
+      <span class="hour-chip-time">${item.label}</span>
+      <span class="hour-chip-icon" aria-hidden="true">${getWeatherIconSvg(item.weatherCode, item.isDay)}</span>
+      <span class="hour-chip-temp">${tempStr}</span>
+    `;
+
+    btn.addEventListener('click', () => onSelectHour(item.hour));
+    container.appendChild(btn);
+  }
+
+  container.dataset.activeHour = String(activeHour);
+  scrollActiveHourChipIntoView(container, activeHour, 'auto');
+}
+
+function scrollActiveHourChipIntoView(container, activeHour, behavior = 'smooth') {
+  const chip = container.querySelector(`.hour-chip[data-hour="${activeHour}"]`);
+  if (!chip) return;
+  const targetLeft =
+    chip.offsetLeft - container.clientWidth * 0.5 + chip.offsetWidth * 0.5;
+  const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+  const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+
+  // Only scroll horizontally if chip is near or outside visible edges of strip
+  const viewLeft = container.scrollLeft;
+  const viewRight = viewLeft + container.clientWidth;
+  const chipLeft = chip.offsetLeft;
+  const chipRight = chipLeft + chip.offsetWidth;
+  if (chipLeft < viewLeft + 16 || chipRight > viewRight - 16) {
+    container.scrollTo({ left: clampedLeft, behavior });
+  }
+}
+
+export function setActiveHourlyStripHour(container, activeHour) {
+  if (!container) return;
+  const prevHour = Number(container.dataset.activeHour);
+  if (prevHour === activeHour) return;
+
+  container.dataset.activeHour = String(activeHour);
+  const chips = container.querySelectorAll('.hour-chip');
+  chips.forEach((chip) => {
+    const isMatch = Number(chip.dataset.hour) === activeHour;
+    chip.classList.toggle('active', isMatch);
+    chip.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+
+  scrollActiveHourChipIntoView(container, activeHour, 'smooth');
+}
+
 export function renderModelOptions(
   container,
   models,

@@ -1209,6 +1209,93 @@ body.map-light .wind-speed-text {
   border-color: var(--hud-border-strong);
 }
 
+.timeline-hourly-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 2px 1px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.timeline-hourly-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.hour-chip {
+  flex: 0 0 auto;
+  min-width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 3px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.hour-chip:hover {
+  background: var(--hud-hover);
+  color: var(--text-primary);
+}
+
+.hour-chip.active {
+  background: var(--accent-dim);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--text-primary);
+}
+
+.hour-chip.unavailable {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hour-chip-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.hour-chip.active .hour-chip-time {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hour-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+}
+
+.hour-chip-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.hour-chip-temp {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
 .timeline-scrubber-row {
   display: flex;
   align-items: center;
@@ -1324,18 +1411,18 @@ body.map-light .map-attribution-bar {
 /* Responsive Adjustments */
 @media (max-width: 960px) {
   .map-attribution-bar {
-    bottom: 110px;
+    bottom: 168px;
     left: 12px;
     font-size: 10px;
   }
 
   .floating-legend {
-    bottom: 110px;
+    bottom: 168px;
     right: 12px;
   }
 
   .point-inspect {
-    bottom: 132px;
+    bottom: 184px;
     left: 12px;
   }
 }
@@ -1477,9 +1564,14 @@ body.map-light .map-attribution-bar {
   }
 
   .map-attribution-bar {
-    bottom: 94px;
+    bottom: 150px;
     left: 10px;
     font-size: 9.5px;
+  }
+
+  .point-inspect {
+    bottom: 168px;
+    left: 10px;
   }
 }
 

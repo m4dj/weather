@@ -168,6 +168,73 @@ export function computeVisibleAreaMinMax(gridData, bounds, dayIndex) {
   };
 }
 
+/**
+ * Computes a 24-hour forecast strip (00..23) at the visible area center
+ * for the selected forecast day, using bilinear temperature interpolation
+ * and the nearest grid point's WMO weather_code.
+ */
+export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayIndex) {
+  if (!gridData || !gridData.points?.length) return [];
+
+  const { rows, cols, minLat, maxLat, minLon, maxLon, points } = gridData;
+  const u = Math.max(0, Math.min(1, (centerLon - minLon) / Math.max(1e-6, maxLon - minLon)));
+  const v = Math.max(0, Math.min(1, (centerLat - minLat) / Math.max(1e-6, maxLat - minLat)));
+
+  const fx = u * (cols - 1);
+  const fy = v * (rows - 1);
+
+  const c0 = Math.floor(fx);
+  const r0 = Math.floor(fy);
+  const c1 = Math.min(cols - 1, c0 + 1);
+  const r1 = Math.min(rows - 1, r0 + 1);
+
+  const tx = fx - c0;
+  const ty = fy - r0;
+
+  const p00 = points[r0 * cols + c0];
+  const p10 = points[r0 * cols + c1];
+  const p01 = points[r1 * cols + c0];
+  const p11 = points[r1 * cols + c1];
+
+  const nearR = Math.min(rows - 1, Math.round(fy));
+  const nearC = Math.min(cols - 1, Math.round(fx));
+  const nearestPt = points[nearR * cols + nearC];
+
+  const baseIdx = dayIndex * 24;
+  const maxLen = nearestPt?.hourly?.temperature_2m?.length || 0;
+  const items = [];
+
+  for (let h = 0; h < 24; h++) {
+    const idx = baseIdx + h;
+    let temp = null;
+    let weatherCode = null;
+
+    if (idx < maxLen) {
+      const t00 = p00.hourly.temperature_2m[idx];
+      const t10 = p10.hourly.temperature_2m[idx];
+      const t01 = p01.hourly.temperature_2m[idx];
+      const t11 = p11.hourly.temperature_2m[idx];
+      const a = lerp(t00, t10, tx);
+      const b = lerp(t01, t11, tx);
+      const interp = lerp(a, b, ty);
+      if (typeof interp === 'number' && Number.isFinite(interp)) {
+        temp = interp;
+      }
+      weatherCode = nearestPt.hourly.weather_code?.[idx] ?? null;
+    }
+
+    items.push({
+      hour: h,
+      label: String(h).padStart(2, '0'),
+      temp,
+      weatherCode,
+      isDay: h >= 6 && h <= 18,
+    });
+  }
+
+  return items;
+}
+
 function lerp(a, b, t) {
   if (a === null || a === undefined) return b;
   if (b === null || b === undefined) return a;
