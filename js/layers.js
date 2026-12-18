@@ -1,0 +1,747 @@
+/**
+ * Cartographic Weather Layers Engine for Leaflet
+ * Supports: Temperature, Precipitation, Cloud Coverage, Wind Speed & Direction,
+ * Snowfall, and Atmospheric Pressure (real Marching Squares isobars).
+ */
+
+export const THERMAL_PALETTES = [
+  {
+    id: 'blue_red',
+    label: 'Blue–Red',
+    swatch: 'linear-gradient(90deg, #1d4ed8, #38bdf8, #fbbf24, #dc2626)',
+    opacity: 0.28,
+    stops: [
+      [-18, [30, 58, 138]],
+      [-6, [29, 78, 216]],
+      [4, [59, 130, 246]],
+      [11, [56, 189, 248]],
+      [16, [226, 232, 240]],
+      [21, [251, 191, 36]],
+      [28, [249, 115, 22]],
+      [36, [220, 38, 38]],
+    ],
+  },
+  {
+    id: 'classic',
+    label: 'Spectrum',
+    swatch: 'linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444)',
+    opacity: 0.28,
+    stops: [
+      [-20, [59, 45, 168]],
+      [-10, [45, 108, 223]],
+      [0, [34, 184, 232]],
+      [8, [32, 201, 151]],
+      [16, [132, 204, 22]],
+      [23, [245, 158, 11]],
+      [30, [239, 68, 68]],
+      [38, [190, 18, 60]],
+    ],
+  },
+  {
+    id: 'none',
+    label: 'Labels only',
+    swatch: 'linear-gradient(90deg, rgba(148,163,184,0.2), rgba(148,163,184,0.2))',
+    opacity: 0,
+    stops: [
+      [-18, [59, 130, 246]],
+      [4, [56, 189, 248]],
+      [16, [251, 191, 36]],
+      [28, [239, 68, 68]],
+    ],
+  },
+];
+
+export function getThermalPalette(paletteId) {
+  return THERMAL_PALETTES.find((p) => p.id === paletteId) || THERMAL_PALETTES[0];
+}
+
+export const LAYER_DEFINITIONS = [
+  {
+    id: 'temperature',
+    name: 'Temperature',
+    unit: '°C',
+    swatch: THERMAL_PALETTES[0].swatch,
+    legendMin: '-15°C',
+    legendMid: '12°C',
+    legendMax: '35°C',
+    defaultEnabled: true,
+  },
+  {
+    id: 'precipitation',
+    name: 'Precipitation',
+    unit: 'mm/h',
+    swatch: 'linear-gradient(90deg, #38bdf8, #2563eb, #7c3aed)',
+    legendMin: '0.1',
+    legendMid: '3.0',
+    legendMax: '12+ mm',
+    defaultEnabled: false,
+  },
+  {
+    id: 'clouds',
+    name: 'Cloud coverage',
+    unit: '%',
+    swatch: 'linear-gradient(90deg, rgba(226,232,240,0.15), rgba(226,232,240,0.85))',
+    legendMin: '0%',
+    legendMid: '50%',
+    legendMax: '100%',
+    defaultEnabled: false,
+  },
+  {
+    id: 'wind',
+    name: 'Wind speed & dir',
+    unit: 'km/h',
+    swatch: 'linear-gradient(90deg, #2dd4bf, #f59e0b, #ef4444)',
+    legendMin: '0',
+    legendMid: '30',
+    legendMax: '65+ km/h',
+    defaultEnabled: false,
+  },
+  {
+    id: 'snowfall',
+    name: 'Snowfall',
+    unit: 'cm/h',
+    swatch: 'linear-gradient(90deg, #bae6fd, #e0f2fe, #ffffff)',
+    legendMin: '0.1',
+    legendMid: '1.0',
+    legendMax: '4+ cm',
+    defaultEnabled: false,
+  },
+  {
+    id: 'pressure',
+    name: 'Atmospheric pressure',
+    unit: 'hPa',
+    swatch: 'linear-gradient(90deg, #64748b, #cbd5e1, #38bdf8)',
+    legendMin: '990',
+    legendMid: '1013',
+    legendMax: '1035 hPa',
+    defaultEnabled: false,
+  },
+];
+
+function interpolateColorStops(val, stops) {
+  if (val <= stops[0][0]) return stops[0][1];
+  const last = stops[stops.length - 1];
+  if (val >= last[0]) return last[1];
+
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [v0, c0] = stops[i];
+    const [v1, c1] = stops[i + 1];
+    if (val >= v0 && val <= v1) {
+      const t = (val - v0) / (v1 - v0);
+      return [
+        Math.round(c0[0] + (c1[0] - c0[0]) * t),
+        Math.round(c0[1] + (c1[1] - c0[1]) * t),
+        Math.round(c0[2] + (c1[2] - c0[2]) * t),
+      ];
+    }
+  }
+  return last[1];
+}
+
+export function temperatureToCssColor(temp, paletteId = 'blue_red') {
+  if (typeof temp !== 'number' || !Number.isFinite(temp)) return '#94a3b8';
+  const palette = getThermalPalette(paletteId);
+  const [r, g, b] = interpolateColorStops(temp, palette.stops);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+const PRECIP_STOPS = [
+  [0.05, [56, 189, 248]],
+  [1.0, [37, 99, 235]],
+  [4.0, [99, 102, 241]],
+  [12.0, [168, 85, 247]],
+];
+
+const WIND_STOPS = [
+  [5, [45, 212, 191]],
+  [25, [56, 189, 248]],
+  [45, [245, 158, 11]],
+  [75, [239, 68, 68]],
+];
+
+const SNOW_STOPS = [
+  [0.05, [125, 211, 252]],
+  [0.6, [186, 230, 253]],
+  [2.5, [240, 249, 255]],
+];
+
+export class WeatherLayersController {
+  constructor(map) {
+    this.map = map;
+    this.snapshot = null;
+    this.activeLayers = new Set(['temperature']);
+    this.thermalPaletteId = 'blue_red';
+
+    // Create canvas inside Leaflet overlayPane
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'weather-canvas-layer';
+    this.ctx = this.canvas.getContext('2d');
+
+    this.offscreen = document.createElement('canvas');
+    this.offCtx = this.offscreen.getContext('2d');
+
+    const overlayPane = this.map.getPanes().overlayPane;
+    overlayPane.appendChild(this.canvas);
+
+    // Marker groups for temperature & wind labels
+    this.tempLayerGroup = L.layerGroup().addTo(this.map);
+    this.windLayerGroup = L.layerGroup().addTo(this.map);
+
+    // Cached marker pool keyed by grid index
+    this.tempMarkers = new Map();
+    this.windMarkers = new Map();
+
+    // Bind Leaflet view events
+    this.onReset = () => this.render();
+    this.map.on('moveend zoomend resize viewreset', this.onReset);
+    this.map.on('move', () => this.syncCanvasTransform());
+  }
+
+  setActiveLayers(layerSet) {
+    this.activeLayers = new Set(layerSet);
+    this.render();
+  }
+
+  setThermalPalette(paletteId) {
+    this.thermalPaletteId = paletteId;
+    this.render();
+  }
+
+  setSnapshot(snapshot) {
+    this.snapshot = snapshot;
+    this.render();
+  }
+
+  syncCanvasTransform() {
+    const size = this.map.getSize();
+    const topLeft = this.map.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this.canvas, topLeft);
+    if (this.canvas.width !== size.x || this.canvas.height !== size.y) {
+      this.canvas.width = size.x;
+      this.canvas.height = size.y;
+    }
+  }
+
+  render() {
+    this.syncCanvasTransform();
+    const ctx = this.ctx;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    if (!this.snapshot || !this.snapshot.values?.length) {
+      this.clearMarkers();
+      return;
+    }
+
+    this.renderScalarFields(width, height);
+
+    if (this.activeLayers.has('pressure')) {
+      this.renderPressureIsobars(ctx);
+    }
+
+    if (this.activeLayers.has('temperature')) {
+      this.renderTemperatureLabels();
+    } else {
+      this.clearGroup(this.tempLayerGroup, this.tempMarkers);
+    }
+
+    if (this.activeLayers.has('wind')) {
+      this.renderWindVectors();
+    } else {
+      this.clearGroup(this.windLayerGroup, this.windMarkers);
+    }
+  }
+
+  clearMarkers() {
+    this.clearGroup(this.tempLayerGroup, this.tempMarkers);
+    this.clearGroup(this.windLayerGroup, this.windMarkers);
+  }
+
+  clearGroup(group, pool) {
+    if (pool.size > 0) {
+      group.clearLayers();
+      pool.clear();
+    }
+  }
+
+  renderScalarFields(width, height) {
+    const palette = getThermalPalette(this.thermalPaletteId);
+    const hasTempWash =
+      this.activeLayers.has('temperature') && palette.opacity > 0;
+    const hasPrecip = this.activeLayers.has('precipitation');
+    const hasClouds = this.activeLayers.has('clouds');
+    const hasWind = this.activeLayers.has('wind');
+    const hasSnow = this.activeLayers.has('snowfall');
+
+    if (!hasTempWash && !hasPrecip && !hasClouds && !hasWind && !hasSnow) {
+      return;
+    }
+
+    const scale = 6;
+    const ow = Math.max(8, Math.ceil(width / scale));
+    const oh = Math.max(8, Math.ceil(height / scale));
+
+    if (this.offscreen.width !== ow || this.offscreen.height !== oh) {
+      this.offscreen.width = ow;
+      this.offscreen.height = oh;
+    }
+
+    const img = this.offCtx.createImageData(ow, oh);
+    const data = img.data;
+
+    const { rows, cols, minLat, maxLat, minLon, maxLon, values } = this.snapshot;
+    const lonSpan = Math.max(1e-6, maxLon - minLon);
+    const latSpan = Math.max(1e-6, maxLat - minLat);
+
+    // Precompute column and row bilinear indices using exact Leaflet projection
+    const colIdx0 = new Int16Array(ow);
+    const colIdx1 = new Int16Array(ow);
+    const colTx = new Float32Array(ow);
+
+    for (let x = 0; x < ow; x++) {
+      const lng = this.map.containerPointToLatLng([x * scale, 0]).lng;
+      const u = Math.max(0, Math.min(1, (lng - minLon) / lonSpan));
+      const fx = u * (cols - 1);
+      const c0 = Math.floor(fx);
+      colIdx0[x] = c0;
+      colIdx1[x] = Math.min(cols - 1, c0 + 1);
+      colTx[x] = fx - c0;
+    }
+
+    const rowIdx0 = new Int16Array(oh);
+    const rowIdx1 = new Int16Array(oh);
+    const rowTy = new Float32Array(oh);
+
+    for (let y = 0; y < oh; y++) {
+      const lat = this.map.containerPointToLatLng([0, y * scale]).lat;
+      const v = Math.max(0, Math.min(1, (lat - minLat) / latSpan));
+      const fy = v * (rows - 1);
+      const r0 = Math.floor(fy);
+      rowIdx0[y] = r0;
+      rowIdx1[y] = Math.min(rows - 1, r0 + 1);
+      rowTy[y] = fy - r0;
+    }
+
+    for (let y = 0; y < oh; y++) {
+      const r0 = rowIdx0[y];
+      const r1 = rowIdx1[y];
+      const ty = rowTy[y];
+      const rowOffset0 = r0 * cols;
+      const rowOffset1 = r1 * cols;
+
+      for (let x = 0; x < ow; x++) {
+        const c0 = colIdx0[x];
+        const c1 = colIdx1[x];
+        const tx = colTx[x];
+
+        const p00 = values[rowOffset0 + c0];
+        const p10 = values[rowOffset0 + c1];
+        const p01 = values[rowOffset1 + c0];
+        const p11 = values[rowOffset1 + c1];
+
+        const w00 = (1 - tx) * (1 - ty);
+        const w10 = tx * (1 - ty);
+        const w01 = (1 - tx) * ty;
+        const w11 = tx * ty;
+
+        let outR = 0;
+        let outG = 0;
+        let outB = 0;
+        let outA = 0;
+
+        // Layer 1: Temperature field
+        if (hasTempWash) {
+          const temp =
+            p00.temp * w00 + p10.temp * w10 + p01.temp * w01 + p11.temp * w11;
+          if (Number.isFinite(temp)) {
+            const [r, g, b] = interpolateColorStops(temp, palette.stops);
+            const a = palette.opacity;
+            outR = r;
+            outG = g;
+            outB = b;
+            outA = a;
+          }
+        }
+
+        // Layer 2: Cloud coverage veil
+        if (hasClouds) {
+          const cloud =
+            p00.cloud * w00 + p10.cloud * w10 + p01.cloud * w01 + p11.cloud * w11;
+          if (Number.isFinite(cloud) && cloud > 8) {
+            const a = Math.min(0.54, ((cloud - 8) / 92) * 0.54);
+            outR = outR * (1 - a) + 215 * a;
+            outG = outG * (1 - a) + 225 * a;
+            outB = outB * (1 - a) + 238 * a;
+            outA = Math.min(0.75, outA + a * (1 - outA));
+          }
+        }
+
+        // Layer 3: Wind speed field shading
+        if (hasWind) {
+          const wind =
+            p00.windSpeed * w00 +
+            p10.windSpeed * w10 +
+            p01.windSpeed * w01 +
+            p11.windSpeed * w11;
+          if (Number.isFinite(wind) && wind > 8) {
+            const [r, g, b] = interpolateColorStops(wind, WIND_STOPS);
+            const a = Math.min(0.36, ((wind - 8) / 60) * 0.36);
+            outR = outR * (1 - a) + r * a;
+            outG = outG * (1 - a) + g * a;
+            outB = outB * (1 - a) + b * a;
+            outA = Math.min(0.78, outA + a * (1 - outA));
+          }
+        }
+
+        // Layer 4: Precipitation intensity
+        if (hasPrecip) {
+          const precip =
+            p00.precip * w00 +
+            p10.precip * w10 +
+            p01.precip * w01 +
+            p11.precip * w11;
+          if (Number.isFinite(precip) && precip >= 0.05) {
+            const [r, g, b] = interpolateColorStops(precip, PRECIP_STOPS);
+            const a = Math.min(0.65, 0.16 + Math.min(1, precip / 8) * 0.49);
+            outR = outR * (1 - a) + r * a;
+            outG = outG * (1 - a) + g * a;
+            outB = outB * (1 - a) + b * a;
+            outA = Math.min(0.84, outA + a * (1 - outA));
+          }
+        }
+
+        // Layer 5: Snowfall intensity
+        if (hasSnow) {
+          const snow =
+            p00.snow * w00 + p10.snow * w10 + p01.snow * w01 + p11.snow * w11;
+          if (Number.isFinite(snow) && snow >= 0.03) {
+            const [r, g, b] = interpolateColorStops(snow, SNOW_STOPS);
+            const a = Math.min(0.72, 0.2 + Math.min(1, snow / 2.5) * 0.52);
+            outR = outR * (1 - a) + r * a;
+            outG = outG * (1 - a) + g * a;
+            outB = outB * (1 - a) + b * a;
+            outA = Math.min(0.88, outA + a * (1 - outA));
+          }
+        }
+
+        const idx = (y * ow + x) * 4;
+        data[idx] = Math.round(outR);
+        data[idx + 1] = Math.round(outG);
+        data[idx + 2] = Math.round(outB);
+        data[idx + 3] = Math.round(outA * 255);
+      }
+    }
+
+    this.offCtx.putImageData(img, 0, 0);
+    this.ctx.save();
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
+    this.ctx.drawImage(this.offscreen, 0, 0, width, height);
+    this.ctx.restore();
+  }
+
+  /**
+   * Computes and renders real Marching Squares isobar contours for atmospheric pressure.
+   */
+  renderPressureIsobars(ctx) {
+    const { rows, cols, values } = this.snapshot;
+    if (rows < 2 || cols < 2) return;
+
+    let minP = Infinity;
+    let maxP = -Infinity;
+    for (const pt of values) {
+      if (Number.isFinite(pt.pressure)) {
+        if (pt.pressure < minP) minP = pt.pressure;
+        if (pt.pressure > maxP) maxP = pt.pressure;
+      }
+    }
+    if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
+
+    const span = maxP - minP;
+    const step = span < 4 ? 0.5 : span < 12 ? 1 : span < 28 ? 2 : 4;
+    const firstLevel = Math.ceil(minP / step) * step;
+
+    // Precompute screen positions of grid vertices
+    const ptsXY = values.map((v) => this.map.latLngToContainerPoint([v.lat, v.lon]));
+
+    ctx.save();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const placedLabels = [];
+
+    for (let level = firstLevel; level <= maxP; level += step) {
+      let labelPlaced = false;
+      ctx.beginPath();
+
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          const i0 = r * cols + c;
+          const i1 = r * cols + (c + 1);
+          const i2 = (r + 1) * cols + (c + 1);
+          const i3 = (r + 1) * cols + c;
+
+          const v0 = values[i0].pressure;
+          const v1 = values[i1].pressure;
+          const v2 = values[i2].pressure;
+          const v3 = values[i3].pressure;
+
+          const p0 = ptsXY[i0];
+          const p1 = ptsXY[i1];
+          const p2 = ptsXY[i2];
+          const p3 = ptsXY[i3];
+
+          const mask =
+            (v0 >= level ? 8 : 0) |
+            (v1 >= level ? 4 : 0) |
+            (v2 >= level ? 2 : 0) |
+            (v3 >= level ? 1 : 0);
+
+          if (mask === 0 || mask === 15) continue;
+
+          const interpEdge = (pa, pb, va, vb) => {
+            const denom = vb - va;
+            const t = Math.abs(denom) < 1e-6 ? 0.5 : (level - va) / denom;
+            return {
+              x: pa.x + (pb.x - pa.x) * t,
+              y: pa.y + (pb.y - pa.y) * t,
+            };
+          };
+
+          const top = interpEdge(p0, p1, v0, v1);
+          const right = interpEdge(p1, p2, v1, v2);
+          const bottom = interpEdge(p3, p2, v3, v2);
+          const left = interpEdge(p0, p3, v0, v3);
+
+          const segments = [];
+          switch (mask) {
+            case 1:
+            case 14:
+              segments.push([left, bottom]);
+              break;
+            case 2:
+            case 13:
+              segments.push([bottom, right]);
+              break;
+            case 3:
+            case 12:
+              segments.push([left, right]);
+              break;
+            case 4:
+            case 11:
+              segments.push([top, right]);
+              break;
+            case 5:
+              segments.push([left, top], [bottom, right]);
+              break;
+            case 6:
+            case 9:
+              segments.push([top, bottom]);
+              break;
+            case 7:
+            case 8:
+              segments.push([left, top]);
+              break;
+            case 10:
+              segments.push([top, right], [left, bottom]);
+              break;
+          }
+
+          for (const [a, b] of segments) {
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+
+            if (!labelPlaced) {
+              const mx = (a.x + b.x) * 0.5;
+              const my = (a.y + b.y) * 0.5;
+              const nearEdge =
+                mx < 70 ||
+                mx > this.canvas.width - 70 ||
+                my < 70 ||
+                my > this.canvas.height - 120;
+              const collides = placedLabels.some(
+                (pt) => Math.hypot(pt.x - mx, pt.y - my) < 90
+              );
+              if (!nearEdge && !collides) {
+                placedLabels.push({ x: mx, y: my, text: `${level}` });
+                labelPlaced = true;
+              }
+            }
+          }
+        }
+      }
+
+      ctx.stroke();
+    }
+
+    // Draw clean haloed hPa labels along isobars
+    for (const lbl of placedLabels) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(11, 15, 21, 0.9)';
+      ctx.strokeText(`${lbl.text} hPa`, lbl.x, lbl.y);
+      ctx.fillText(`${lbl.text} hPa`, lbl.x, lbl.y);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Renders zoom-adaptive, collision-culled numerical temperature labels directly on the map.
+   */
+  renderTemperatureLabels() {
+    const zoom = this.map.getZoom();
+    const bounds = this.map.getBounds();
+    const minSpacingPx = zoom >= 12 ? 64 : zoom >= 9 ? 82 : 104;
+    const decimals = zoom >= 12 ? 1 : 0;
+
+    const visibleCandidates = [];
+    for (let i = 0; i < this.snapshot.values.length; i++) {
+      const pt = this.snapshot.values[i];
+      if (!Number.isFinite(pt.temp) || !bounds.contains([pt.lat, pt.lon])) continue;
+      const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
+      // Keep away from top HUD & bottom timeline edges
+      if (screen.y < 68 || screen.y > this.canvas.height - 108) continue;
+      if (screen.x < 32 || screen.x > this.canvas.width - 32) continue;
+      visibleCandidates.push({ index: i, pt, screen });
+    }
+
+    // Sort from center outward so central points always survive collision culling
+    const centerX = this.canvas.width * 0.5;
+    const centerY = this.canvas.height * 0.5;
+    visibleCandidates.sort(
+      (a, b) =>
+        Math.hypot(a.screen.x - centerX, a.screen.y - centerY) -
+        Math.hypot(b.screen.x - centerX, b.screen.y - centerY)
+    );
+
+    const kept = new Map();
+    const acceptedScreens = [];
+
+    for (const item of visibleCandidates) {
+      const overlaps = acceptedScreens.some(
+        (s) => Math.hypot(s.x - item.screen.x, s.y - item.screen.y) < minSpacingPx
+      );
+      if (overlaps) continue;
+      acceptedScreens.push(item.screen);
+      kept.set(item.index, item.pt);
+    }
+
+    // Remove markers no longer visible/kept
+    for (const [idx, marker] of this.tempMarkers.entries()) {
+      if (!kept.has(idx)) {
+        this.tempLayerGroup.removeLayer(marker);
+        this.tempMarkers.delete(idx);
+      }
+    }
+
+    // Create or update kept markers in-place for flicker-free playback
+    for (const [idx, pt] of kept.entries()) {
+      const text = `${pt.temp.toFixed(decimals)}°`;
+      const dotColor = temperatureToCssColor(pt.temp, this.thermalPaletteId);
+      const existing = this.tempMarkers.get(idx);
+
+      if (existing) {
+        existing.setLatLng([pt.lat, pt.lon]);
+        const el = existing.getElement();
+        if (el) {
+          const valSpan = el.querySelector('.temp-label-val');
+          const dotSpan = el.querySelector('.temp-label-dot');
+          if (valSpan) valSpan.textContent = text;
+          if (dotSpan) dotSpan.style.backgroundColor = dotColor;
+        }
+      } else {
+        const icon = L.divIcon({
+          className: 'temp-marker-icon',
+          iconSize: [0, 0],
+          html: `<div class="temp-label"><span class="temp-label-dot" style="background:${dotColor}"></span><span class="temp-label-val">${text}</span></div>`,
+        });
+        const marker = L.marker([pt.lat, pt.lon], {
+          icon,
+          interactive: false,
+          keyboard: false,
+        }).addTo(this.tempLayerGroup);
+        this.tempMarkers.set(idx, marker);
+      }
+    }
+  }
+
+  /**
+   * Renders directional wind vector arrows + speed readouts.
+   * Meteorological wind_direction_10m is where wind comes FROM (0°=N -> flows South 180°).
+   */
+  renderWindVectors() {
+    const zoom = this.map.getZoom();
+    const bounds = this.map.getBounds();
+    const hasTemp = this.activeLayers.has('temperature');
+    const minSpacingPx = zoom >= 12 ? 78 : zoom >= 9 ? 94 : 112;
+
+    const kept = new Map();
+    const acceptedScreens = [];
+
+    for (let i = 0; i < this.snapshot.values.length; i++) {
+      const pt = this.snapshot.values[i];
+      if (!Number.isFinite(pt.windSpeed) || !bounds.contains([pt.lat, pt.lon])) continue;
+      const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
+      if (screen.y < 70 || screen.y > this.canvas.height - 110) continue;
+      if (screen.x < 36 || screen.x > this.canvas.width - 36) continue;
+
+      const overlaps = acceptedScreens.some(
+        (s) => Math.hypot(s.x - screen.x, s.y - screen.y) < minSpacingPx
+      );
+      if (overlaps) continue;
+      acceptedScreens.push(screen);
+      kept.set(i, pt);
+    }
+
+    for (const [idx, marker] of this.windMarkers.entries()) {
+      if (!kept.has(idx)) {
+        this.windLayerGroup.removeLayer(marker);
+        this.windMarkers.delete(idx);
+      }
+    }
+
+    for (const [idx, pt] of kept.entries()) {
+      // Wind blows TOWARD (windDir + 180) deg; SVG arrow points UP (0 deg = North)
+      const flowDeg = ((pt.windDir ?? 0) + 180) % 360;
+      const speedText = `${Math.round(pt.windSpeed)} km/h`;
+      const offsetY = hasTemp ? 'transform: translate(-50%, calc(-50% + 22px));' : '';
+      const existing = this.windMarkers.get(idx);
+
+      if (existing) {
+        existing.setLatLng([pt.lat, pt.lon]);
+        const el = existing.getElement();
+        if (el) {
+          const arrow = el.querySelector('.wind-arrow');
+          const txt = el.querySelector('.wind-speed-text');
+          const wrap = el.querySelector('.wind-label');
+          if (arrow) arrow.style.transform = `rotate(${flowDeg.toFixed(0)}deg)`;
+          if (txt) txt.textContent = speedText;
+          if (wrap) wrap.style.cssText = offsetY;
+        }
+      } else {
+        const icon = L.divIcon({
+          className: 'wind-marker-icon',
+          iconSize: [0, 0],
+          html: `<div class="wind-label" style="${offsetY}">
+            <svg class="wind-arrow" style="transform: rotate(${flowDeg.toFixed(0)}deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="6 11 12 5 18 11"></polyline>
+            </svg>
+            <span class="wind-speed-text">${speedText}</span>
+          </div>`,
+        });
+        const marker = L.marker([pt.lat, pt.lon], {
+          icon,
+          interactive: false,
+          keyboard: false,
+        }).addTo(this.windLayerGroup);
+        this.windMarkers.set(idx, marker);
+      }
+    }
+  }
+}

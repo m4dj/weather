@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>WEATHER APP by m4dj</title>
+    <meta
+      name="description"
+      content="Minimalist interactive weather map for exploring forecasts geographically across routes, mountains, and outdoor excursions using real Open-Meteo data."
+    />
+    <meta property="og:title" content="WEATHER APP by m4dj" />
+    <meta
+      property="og:description"
+      content="Minimalist interactive weather map for exploring forecasts geographically across routes, mountains, and outdoor excursions using real Open-Meteo data."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0f15" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div id="map" class="map-canvas" role="application" aria-label="Interactive weather map"></div>
+
+      <!-- Top Floating HUD: Unified non-overlapping layout -->
+      <div class="hud-top-bar">
+        <header class="hud-header-row">
+          <div class="brand-mark" aria-label="WEATHER APP by m4dj">
+            <span class="brand-title">WEATHER APP</span>
+            <span class="brand-author">by m4dj</span>
+          </div>
+
+          <div class="control-cluster" aria-label="Forecast controls">
+            <div class="dropdown-anchor">
+              <button
+                id="model-toggle"
+                class="hud-btn"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="model-menu"
+                title="Select weather forecast model"
+              >
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                  <path d="M2 17l10 5 10-5" />
+                  <path d="M2 12l10 5 10-5" />
+                </svg>
+                <span id="active-model-label" class="btn-label">ECMWF IFS</span>
+                <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+
+              <div id="model-menu" class="popover-panel hidden" role="menu" aria-label="Weather forecast models">
+                <div class="popover-header">
+                  <span class="popover-title">Forecast model</span>
+                  <span class="popover-subtitle" id="model-region-note">Verified for region</span>
+                </div>
+                <div id="model-options" class="model-options"></div>
+              </div>
+            </div>
+
+            <div class="dropdown-anchor">
+              <button
+                id="layers-toggle"
+                class="hud-btn"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="layers-menu"
+                title="Toggle weather layers"
+              >
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 12 12 17 22 12" />
+                  <polyline points="2 17 12 22 22 17" />
+                </svg>
+                <span class="btn-label">Layers</span>
+                <span id="layers-count" class="layers-count">1</span>
+              </button>
+
+              <div id="layers-menu" class="popover-panel hidden" role="dialog" aria-label="Weather layers">
+                <div class="popover-header">
+                  <span class="popover-title">Weather layers</span>
+                  <span class="popover-subtitle">Independent overlays</span>
+                </div>
+                <div id="layers-list" class="layers-list"></div>
+                <div id="palette-selector" class="palette-selector"></div>
+                <div id="layer-legend" class="layer-legend"></div>
+              </div>
+            </div>
+
+            <button
+              id="map-theme-toggle"
+              class="hud-btn"
+              type="button"
+              aria-pressed="false"
+              title="Switch between Dark and Light map"
+            >
+              <svg id="icon-sun" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg id="icon-moon" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <span id="map-theme-label" class="btn-label">Light map</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="hud-sub-row">
+          <div class="search-stack">
+            <div class="search-wrapper" id="search-wrapper">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+                <input
+                  id="location-search"
+                  class="search-input"
+                  type="search"
+                  placeholder="Search city, town, or pass..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Search geographical location"
+                  aria-autocomplete="list"
+                  aria-controls="search-results"
+                  aria-expanded="false"
+                />
+                <button
+                  id="search-clear"
+                  class="icon-btn search-clear hidden"
+                  type="button"
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <ul id="search-results" class="search-results hidden" role="listbox" aria-label="Location suggestions"></ul>
+            </div>
+
+            <div class="area-meta-row">
+              <div id="area-minmax" class="area-minmax" title="Daily minimum and maximum temperature across all sample points currently visible on the map">
+                <span class="area-minmax-label" id="area-minmax-label">Visible area</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="area-minmax-values" id="area-minmax-values">--° / --°</span>
+              </div>
+              <div id="area-feels" class="area-minmax" title="Apparent (feels like) temperature at the center of the visible area for the selected hour">
+                <span class="area-minmax-label">Feels like</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="area-minmax-values" id="area-feels-value">--°C</span>
+              </div>
+              <div id="loading-indicator" class="loading-indicator hidden" role="status" aria-live="polite">
+                <span class="loading-spinner" aria-hidden="true"></span>
+                <span>Updating grid</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="zoom-cluster" role="group" aria-label="Map navigation controls">
+            <button
+              id="gps-locate"
+              class="zoom-btn"
+              type="button"
+              aria-label="Center map on current GPS location"
+              title="Current GPS location"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                <circle cx="12" cy="12" r="7" />
+              </svg>
+            </button>
+            <button id="zoom-in" class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+            <button id="zoom-out" class="zoom-btn" type="button" aria-label="Zoom out" title="Zoom out">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Legend Strip (compact, discreet, right above bottom-right or under layers) -->
+      <div id="floating-legend" class="floating-legend" aria-live="polite"></div>
+
+      <!-- Error Banner (only visible when API error occurs) -->
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <span id="error-message">Unable to load weather forecast.</span>
+        <button id="error-retry" class="error-retry" type="button">Retry</button>
+      </div>
+
+      <!-- Point Inspection Readout (appears on map click/tap) -->
+      <div id="point-inspect" class="point-inspect hidden" role="status" aria-live="polite">
+        <div class="inspect-header">
+          <span id="inspect-coords" class="inspect-coords">46.06°N, 14.51°E</span>
+          <button id="inspect-close" class="icon-btn inspect-close" type="button" aria-label="Close coordinate readout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="inspect-values" class="inspect-values"></div>
+      </div>
+
+      <!-- Bottom: Forecast Timeline & Day Selector -->
+      <section class="timeline-dock" aria-label="Forecast timeline">
+        <div class="timeline-top-row">
+          <div id="day-tabs" class="day-tabs" role="tablist" aria-label="Forecast day selection"></div>
+          <div class="timeline-readout">
+            <span id="forecast-datetime" class="forecast-datetime">--</span>
+            <button id="speed-toggle" class="speed-btn" type="button" title="Cycle playback speed" aria-label="Playback speed">
+              1×
+            </button>
+          </div>
+        </div>
+
+        <div class="timeline-scrubber-row">
+          <button
+            id="play-pause-btn"
+            class="play-btn"
+            type="button"
+            aria-label="Play forecast animation"
+            title="Play / Pause forecast"
+          >
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="7 4 20 12 7 20 7 4" />
+            </svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+          </button>
+
+          <div class="slider-track-wrap">
+            <input
+              id="hour-slider"
+              class="hour-slider"
+              type="range"
+              min="0"
+              max="23"
+              step="1"
+              value="12"
+              aria-label="Forecast hour"
+            />
+            <div class="slider-ticks" aria-hidden="true">
+              <span>00:00</span>
+              <span>06:00</span>
+              <span>12:00</span>
+              <span>18:00</span>
+              <span>23:00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom-left attribution & source info (desktop) -->
+      <footer class="map-attribution-bar" aria-label="Data sources and attribution">
+        <span id="source-model-info">Data: Open-Meteo</span>
+        <span aria-hidden="true">·</span>
+        <span>Map: © OpenStreetMap</span>
+      </footer>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
