@@ -225,58 +225,36 @@ body.map-light .wind-speed-text {
   transform: translate(-50%, -50%);
 }
 
-/* Unified Top Floating HUD (guaranteed non-overlapping across all widths) */
+/* Unified Top Floating HUD (CSS Grid: non-overlapping & aligned across all widths) */
 .hud-top-bar {
   position: absolute;
   top: 14px;
   left: 14px;
   right: 14px;
   z-index: 500;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "brand controls install"
+    "search zoom zoom";
+  align-items: start;
+  row-gap: 8px;
+  column-gap: 0;
   pointer-events: none;
 }
 
-.hud-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.hud-header-row > * {
+.hud-top-bar > * {
   pointer-events: auto;
-}
-
-.hud-sub-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.hud-sub-row > * {
-  pointer-events: auto;
-}
-
-.search-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: min(340px, calc(100% - 50px));
-  min-width: 0;
 }
 
 .brand-mark {
+  grid-area: brand;
+  justify-self: start;
+  align-self: center;
   position: relative;
   overflow: hidden;
   display: inline-flex;
   align-items: baseline;
-  align-self: center;
   gap: 7px;
   padding: 5px 10px;
   background: rgba(11, 15, 23, 0.9);
@@ -286,6 +264,26 @@ body.map-light .wind-speed-text {
   border-radius: var(--radius-sm);
   box-shadow: 0 2px 10px rgba(14, 165, 233, 0.14);
   user-select: none;
+}
+
+.control-cluster {
+  grid-area: controls;
+  justify-self: end;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.search-stack {
+  grid-area: search;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(340px, 100%);
+  min-width: 0;
 }
 
 .brand-mark::before {
@@ -566,14 +564,6 @@ body.map-light .wind-speed-text {
   to {
     transform: rotate(360deg);
   }
-}
-
-/* Control Cluster */
-.control-cluster {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .dropdown-anchor {
@@ -920,6 +910,9 @@ body.map-light .wind-speed-text {
 
 /* Zoom Controls */
 .zoom-cluster {
+  grid-area: zoom;
+  justify-self: end;
+  align-self: start;
   display: flex;
   flex-direction: column;
   background: var(--hud-surface);
@@ -1026,6 +1019,14 @@ body.map-light .wind-speed-text {
 }
 
 .hud-install-btn {
+  grid-area: install;
+  justify-self: end;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  margin-left: 8px;
   border-color: rgba(56, 189, 248, 0.35);
 }
 
@@ -1340,25 +1341,87 @@ body.map-light .map-attribution-bar {
 }
 
 @media (max-width: 760px) {
+  .hud-top-bar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "brand install"
+      "controls zoom"
+      "search zoom";
+    row-gap: 6px;
+    column-gap: 8px;
+  }
+
+  .hud-install-btn {
+    width: 32px;
+    height: 32px;
+    margin-left: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .control-cluster {
+    position: relative;
+    justify-self: start;
+    align-self: start;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+
+  .dropdown-anchor {
+    position: static;
+  }
+
+  .popover-panel {
+    top: calc(100% + 6px);
+    left: 0;
+    right: auto;
+    width: min(276px, calc(100vw - 20px));
+  }
+
+  #map-theme-toggle {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
   #map-theme-toggle .btn-label {
     display: none;
   }
 
   .hud-btn {
-    height: 36px;
-    padding: 0 9px;
-    font-size: 12px;
+    height: 32px;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .btn-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .chevron-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  #active-model-label {
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .zoom-btn {
+    width: 34px;
+    height: 34px;
   }
 }
 
 @media (max-width: 640px) {
-  .hud-top-bar {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    gap: 6px;
-  }
-
   .brand-mark {
     padding: 3px 8px;
   }
@@ -1372,43 +1435,7 @@ body.map-light .map-attribution-bar {
   }
 
   .search-box {
-    height: 38px;
-  }
-
-  .control-cluster {
-    gap: 5px;
-  }
-
-  .hud-btn {
     height: 36px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-
-  #active-model-label {
-    max-width: 64px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .zoom-btn {
-    width: 36px;
-    height: 36px;
-  }
-
-  .hud-header-row {
-    position: relative;
-  }
-
-  .dropdown-anchor {
-    position: static;
-  }
-
-  .popover-panel {
-    top: calc(100% + 8px);
-    right: 0;
-    left: auto;
-    width: min(280px, calc(100vw - 20px));
   }
 
   .area-meta-row {
