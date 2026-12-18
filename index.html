@@ -111,22 +111,35 @@
             </div>
           </div>
 
-          <button
-            id="map-theme-toggle"
-            class="hud-btn"
-            type="button"
-            aria-pressed="true"
-            title="Switch between Light and Dark map"
-          >
-            <svg id="icon-sun" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg id="icon-moon" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-            <span id="map-theme-label" class="btn-label">Dark map</span>
-          </button>
+          <div class="dropdown-anchor">
+            <button
+              id="map-style-toggle"
+              class="hud-btn"
+              type="button"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="map-style-menu"
+              title="Choose base map style"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                <line x1="8" y1="2" x2="8" y2="18" />
+                <line x1="16" y1="6" x2="16" y2="22" />
+              </svg>
+              <span id="map-style-label" class="btn-label">Vivid Day</span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div id="map-style-menu" class="popover-panel hidden" role="menu" aria-label="Base map styles">
+              <div class="popover-header">
+                <span class="popover-title">Map style</span>
+                <span class="popover-subtitle">Base cartography</span>
+              </div>
+              <div id="map-style-options" class="model-options"></div>
+            </div>
+          </div>
         </div>
 
         <button
@@ -312,7 +325,7 @@
       <footer class="map-attribution-bar" aria-label="Data sources and attribution">
         <span id="source-model-info">Data: Open-Meteo</span>
         <span aria-hidden="true">·</span>
-        <span>Map: © OpenStreetMap</span>
+        <span id="source-map-info">Map: © CARTO · © OpenStreetMap</span>
       </footer>
     </div>
 

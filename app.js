@@ -22,10 +22,12 @@ import { LAYER_DEFINITIONS, WeatherLayersController } from './js/layers.js';
 import {
   formatHourDisplay,
   getDayLabels,
+  getMapStyleMeta,
   renderDayTabs,
   renderHourlyWeatherStrip,
   renderLayersMenu,
   renderLegends,
+  renderMapStyleOptions,
   renderModelOptions,
   renderPaletteSelector,
   renderPointInspection,
@@ -63,7 +65,7 @@ const state = {
     LAYER_DEFINITIONS.filter((l) => l.defaultEnabled).map((l) => l.id)
   ),
   thermalPaletteId: localStorage.getItem('weather_m4dj_palette') || 'blue_red',
-  mapTheme: localStorage.getItem('weather_m4dj_map_theme_v2') || 'light',
+  mapStyleId: localStorage.getItem('weather_m4dj_map_style_v3') || 'voyager',
   currentGridSpec: null,
   gridData: null,
   currentSnapshot: null,
@@ -96,10 +98,10 @@ const dom = {
   layersCount: document.getElementById('layers-count'),
   layerLegend: document.getElementById('layer-legend'),
   floatingLegend: document.getElementById('floating-legend'),
-  mapThemeToggle: document.getElementById('map-theme-toggle'),
-  mapThemeLabel: document.getElementById('map-theme-label'),
-  iconSun: document.getElementById('icon-sun'),
-  iconMoon: document.getElementById('icon-moon'),
+  mapStyleToggle: document.getElementById('map-style-toggle'),
+  mapStyleMenu: document.getElementById('map-style-menu'),
+  mapStyleOptions: document.getElementById('map-style-options'),
+  mapStyleLabel: document.getElementById('map-style-label'),
   pwaInstallBtn: document.getElementById('pwa-install-btn'),
   iosInstallModal: document.getElementById('ios-install-modal'),
   iosInstallClose: document.getElementById('ios-install-close'),
@@ -115,6 +117,7 @@ const dom = {
   iconPause: document.getElementById('icon-pause'),
   hourSlider: document.getElementById('hour-slider'),
   sourceModelInfo: document.getElementById('source-model-info'),
+  sourceMapInfo: document.getElementById('source-map-info'),
   errorBanner: document.getElementById('error-banner'),
   errorMessage: document.getElementById('error-message'),
   errorRetry: document.getElementById('error-retry'),
@@ -124,7 +127,7 @@ const dom = {
   inspectClose: document.getElementById('inspect-close'),
 };
 
-// Initialize Leaflet Map with OpenStreetMap tiles
+// Initialize Leaflet Map
 const map = L.map('map', {
   zoomControl: false,
   attributionControl: false,
@@ -133,10 +136,7 @@ const map = L.map('map', {
   worldCopyJump: true,
 });
 
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '© OpenStreetMap contributors',
-}).addTo(map);
+let activeTileLayer = null;
 
 // Center on Nova Gorica (~15 km exploration radius)
 map.fitBounds(
@@ -478,15 +478,36 @@ function handleSelectPalette(paletteId) {
   );
 }
 
-function applyMapTheme(theme) {
-  const isLight = theme === 'light';
-  state.mapTheme = theme;
-  document.body.classList.toggle('map-light', isLight);
-  dom.mapThemeToggle.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-  dom.mapThemeLabel.textContent = isLight ? 'Dark map' : 'Light map';
-  dom.iconSun.classList.toggle('hidden', isLight);
-  dom.iconMoon.classList.toggle('hidden', !isLight);
-  localStorage.setItem('weather_m4dj_map_theme_v2', theme);
+function applyMapStyle(styleId) {
+  const style = getMapStyleMeta(styleId);
+  state.mapStyleId = style.id;
+  document.body.dataset.mapStyle = style.id;
+  document.body.classList.toggle('map-light', style.isLight);
+  if (dom.mapStyleLabel) {
+    dom.mapStyleLabel.textContent = style.label;
+  }
+  if (dom.sourceMapInfo) {
+    dom.sourceMapInfo.textContent = style.attribution;
+  }
+
+  if (activeTileLayer) {
+    map.removeLayer(activeTileLayer);
+  }
+  activeTileLayer = L.tileLayer(style.url, style.options).addTo(map);
+  activeTileLayer.bringToBack();
+
+  renderMapStyleOptions(
+    dom.mapStyleOptions,
+    state.mapStyleId,
+    handleSelectMapStyle
+  );
+  localStorage.setItem('weather_m4dj_map_style_v3', style.id);
+}
+
+function handleSelectMapStyle(styleId) {
+  closePopovers();
+  if (styleId === state.mapStyleId) return;
+  applyMapStyle(styleId);
 }
 
 function setPlaying(playing) {
@@ -556,8 +577,10 @@ function animationTick(now) {
 function closePopovers() {
   dom.modelMenu.classList.add('hidden');
   dom.layersMenu.classList.add('hidden');
+  dom.mapStyleMenu?.classList.add('hidden');
   dom.modelToggle.setAttribute('aria-expanded', 'false');
   dom.layersToggle.setAttribute('aria-expanded', 'false');
+  dom.mapStyleToggle?.setAttribute('aria-expanded', 'false');
 }
 
 dom.modelToggle.addEventListener('click', (e) => {
@@ -580,23 +603,30 @@ dom.layersToggle.addEventListener('click', (e) => {
   }
 });
 
+dom.mapStyleToggle?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = dom.mapStyleMenu.classList.contains('hidden');
+  closePopovers();
+  if (willOpen) {
+    dom.mapStyleMenu.classList.remove('hidden');
+    dom.mapStyleToggle.setAttribute('aria-expanded', 'true');
+  }
+});
+
 document.addEventListener('click', (e) => {
   if (
     !dom.modelMenu.contains(e.target) &&
     !dom.modelToggle.contains(e.target) &&
     !dom.layersMenu.contains(e.target) &&
-    !dom.layersToggle.contains(e.target)
+    !dom.layersToggle.contains(e.target) &&
+    !dom.mapStyleMenu?.contains(e.target) &&
+    !dom.mapStyleToggle?.contains(e.target)
   ) {
     closePopovers();
   }
   if (!dom.searchWrapper.contains(e.target)) {
     hideSearchDropdown();
   }
-});
-
-// Map Theme Switcher (Dark / Light)
-dom.mapThemeToggle.addEventListener('click', () => {
-  applyMapTheme(state.mapTheme === 'light' ? 'dark' : 'light');
 });
 
 // GPS Current Location Button
@@ -823,7 +853,7 @@ dom.searchClear.addEventListener('click', () => {
 });
 
 // Initial UI Render & Startup Fetch
-applyMapTheme(state.mapTheme);
+applyMapStyle(state.mapStyleId);
 layersController.setThermalPalette(state.thermalPaletteId);
 renderDayTabs(dom.dayTabs, null, state.dayIndex, handleSelectDay);
 renderLayersMenu(

@@ -194,6 +194,98 @@ export function renderModelOptions(
   }
 }
 
+export const MAP_STYLES = [
+  {
+    id: 'voyager',
+    label: 'Vivid Day',
+    description: 'Bright Google-style roads & terrain',
+    swatch: 'linear-gradient(135deg, #f8fafc 0%, #fde68a 48%, #93c5fd 100%)',
+    isLight: true,
+    attribution: 'Map: © CARTO · © OpenStreetMap',
+    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    options: { subdomains: 'abcd', maxZoom: 19 },
+  },
+  {
+    id: 'osm',
+    label: 'OSM Standard',
+    description: 'Detailed streets, trails & POIs',
+    swatch: 'linear-gradient(135deg, #f1f5f9 0%, #bbf7d0 50%, #fed7aa 100%)',
+    isLight: true,
+    attribution: 'Map: © OpenStreetMap',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { maxZoom: 19 },
+  },
+  {
+    id: 'topo',
+    label: 'Topo Terrain',
+    description: 'Contours, peaks & mountain passes',
+    swatch: 'linear-gradient(135deg, #dcfce7 0%, #d97706 55%, #f5f5f4 100%)',
+    isLight: true,
+    attribution: 'Map: © OpenTopoMap · © OSM',
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    options: { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19 },
+  },
+  {
+    id: 'satellite',
+    label: 'Satellite',
+    description: 'Aerial Earth imagery',
+    swatch: 'linear-gradient(135deg, #14532d 0%, #1e3a8a 55%, #0f172a 100%)',
+    isLight: false,
+    attribution: 'Map: © Esri · World Imagery',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    options: { maxNativeZoom: 18, maxZoom: 19 },
+  },
+  {
+    id: 'dark',
+    label: 'Dark Map',
+    description: 'Clean neutral night cartography',
+    swatch: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%)',
+    isLight: false,
+    attribution: 'Map: © CARTO · © OpenStreetMap',
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    options: { subdomains: 'abcd', maxZoom: 19 },
+  },
+];
+
+export function getMapStyleMeta(styleId) {
+  return MAP_STYLES.find((s) => s.id === styleId) || MAP_STYLES[0];
+}
+
+export function renderMapStyleOptions(container, activeStyleId, onSelectStyle) {
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const style of MAP_STYLES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'menuitemradio';
+    btn.className = `model-option-btn${style.id === activeStyleId ? ' active' : ''}`;
+    btn.setAttribute('aria-checked', style.id === activeStyleId ? 'true' : 'false');
+
+    const left = document.createElement('div');
+    const nameEl = document.createElement('div');
+    nameEl.className = 'model-option-name';
+    nameEl.textContent = style.label;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'model-option-desc';
+    descEl.textContent = style.description;
+
+    left.appendChild(nameEl);
+    left.appendChild(descEl);
+
+    const swatch = document.createElement('span');
+    swatch.className = 'map-style-swatch';
+    swatch.style.background = style.swatch;
+    swatch.setAttribute('aria-hidden', 'true');
+
+    btn.appendChild(left);
+    btn.appendChild(swatch);
+    btn.addEventListener('click', () => onSelectStyle(style.id));
+    container.appendChild(btn);
+  }
+}
+
 export function renderLayersMenu(
   container,
   activeLayers,
