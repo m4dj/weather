@@ -18,6 +18,12 @@ import {
   sampleSnapshotAt,
   shouldRefreshGrid,
 } from './js/grid.js';
+import {
+  DEFAULT_LANG,
+  getMapStyleLabel,
+  normalizeLang,
+  t,
+} from './js/i18n.js';
 import { LAYER_DEFINITIONS, WeatherLayersController } from './js/layers.js';
 import {
   formatHourParts,
@@ -51,7 +57,57 @@ const PLAY_SPEEDS = [
   { label: '0.5×', hoursPerSecond: 0.5 },
 ];
 
+const LANG_STORAGE_KEY = 'weather_m4dj_lang_v1';
+const FAVORITES_STORAGE_KEY = 'weather_m4dj_favorites_v1';
+const MAX_FAVORITES = 5;
+
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item) =>
+          item &&
+          typeof item.name === 'string' &&
+          item.name.trim().length > 0 &&
+          typeof item.latitude === 'number' &&
+          Number.isFinite(item.latitude) &&
+          typeof item.longitude === 'number' &&
+          Number.isFinite(item.longitude)
+      )
+      .slice(0, MAX_FAVORITES);
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites(list) {
+  try {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function locationKey(loc) {
+  return `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)}`;
+}
+
 const state = {
+  lang: normalizeLang(localStorage.getItem(LANG_STORAGE_KEY) || DEFAULT_LANG),
+  favorites: loadFavorites(),
+  selectedLocation: {
+    name: DEFAULT_LOCATION.name,
+    latitude: DEFAULT_LOCATION.lat,
+    longitude: DEFAULT_LOCATION.lon,
+    admin1: 'Goriška',
+    country: 'Slovenia',
+  },
+  isFavoritesView: false,
+  limitNotice: '',
   dayIndex: 0, // 0 = Today, 1 = Tomorrow, 2 = Day +2, 3 = Day +3
   hourInDay: new Date().getHours(), // 0..23.99 float during smooth playback
   isPlaying: false,
@@ -79,20 +135,33 @@ const state = {
 
 // DOM References
 const dom = {
+  mapEl: document.getElementById('map'),
+  controlCluster: document.getElementById('control-cluster'),
   searchInput: document.getElementById('location-search'),
+  searchFavBtn: document.getElementById('search-fav-btn'),
   searchClear: document.getElementById('search-clear'),
   searchResults: document.getElementById('search-results'),
   searchWrapper: document.getElementById('search-wrapper'),
+  favToast: document.getElementById('fav-toast'),
+  areaMinMax: document.getElementById('area-minmax'),
   areaMinMaxLabel: document.getElementById('area-minmax-label'),
   areaMinMaxValues: document.getElementById('area-minmax-values'),
+  areaFeels: document.getElementById('area-feels'),
+  areaFeelsLabel: document.getElementById('area-feels-label'),
   areaFeelsValue: document.getElementById('area-feels-value'),
   loadingIndicator: document.getElementById('loading-indicator'),
+  loadingText: document.getElementById('loading-text'),
   modelToggle: document.getElementById('model-toggle'),
   modelMenu: document.getElementById('model-menu'),
+  modelMenuTitle: document.getElementById('model-menu-title'),
+  modelRegionNote: document.getElementById('model-region-note'),
   modelOptions: document.getElementById('model-options'),
   activeModelLabel: document.getElementById('active-model-label'),
   layersToggle: document.getElementById('layers-toggle'),
+  layersBtnLabel: document.getElementById('layers-btn-label'),
   layersMenu: document.getElementById('layers-menu'),
+  layersMenuTitle: document.getElementById('layers-menu-title'),
+  layersMenuSubtitle: document.getElementById('layers-menu-subtitle'),
   layersList: document.getElementById('layers-list'),
   paletteSelector: document.getElementById('palette-selector'),
   layersCount: document.getElementById('layers-count'),
@@ -100,10 +169,15 @@ const dom = {
   floatingLegend: document.getElementById('floating-legend'),
   mapStyleToggle: document.getElementById('map-style-toggle'),
   mapStyleMenu: document.getElementById('map-style-menu'),
+  mapStyleMenuTitle: document.getElementById('map-style-menu-title'),
+  mapStyleMenuSubtitle: document.getElementById('map-style-menu-subtitle'),
   mapStyleOptions: document.getElementById('map-style-options'),
   mapStyleLabel: document.getElementById('map-style-label'),
+  langToggle: document.getElementById('lang-toggle'),
+  langLabel: document.getElementById('lang-label'),
   pwaInstallBtn: document.getElementById('pwa-install-btn'),
   iosInstallModal: document.getElementById('ios-install-modal'),
+  iosInstallTitle: document.getElementById('ios-install-title'),
   iosInstallClose: document.getElementById('ios-install-close'),
   gpsLocate: document.getElementById('gps-locate'),
   zoomIn: document.getElementById('zoom-in'),
@@ -178,10 +252,103 @@ function getSelectedModelMeta() {
   );
 }
 
+let favToastTimer = null;
+
+function showFavToast(message) {
+  if (!dom.favToast) return;
+  dom.favToast.textContent = message;
+  dom.favToast.classList.remove('hidden');
+  clearTimeout(favToastTimer);
+  favToastTimer = setTimeout(() => {
+    dom.favToast?.classList.add('hidden');
+  }, 2600);
+}
+
+function isFavorite(loc) {
+  if (!loc) return false;
+  const key = locationKey(loc);
+  return state.favorites.some((f) => locationKey(f) === key);
+}
+
+function updateSearchFavBtn() {
+  if (!dom.searchFavBtn) return;
+  const activeLoc = state.selectedLocation;
+  const fav = Boolean(activeLoc && isFavorite(activeLoc));
+  dom.searchFavBtn.classList.toggle('is-favorite', fav);
+  dom.searchFavBtn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+  const label = fav ? t(state.lang, 'favRemove') : t(state.lang, 'favAdd');
+  dom.searchFavBtn.title = activeLoc ? `${label}: ${activeLoc.name}` : label;
+  dom.searchFavBtn.setAttribute('aria-label', dom.searchFavBtn.title);
+
+  const svg = dom.searchFavBtn.querySelector('svg');
+  if (svg) {
+    svg.setAttribute('fill', fav ? 'currentColor' : 'none');
+  }
+}
+
+function toggleFavorite(loc, { fromDropdown = false } = {}) {
+  if (!loc) return;
+  const key = locationKey(loc);
+  const existingIdx = state.favorites.findIndex((f) => locationKey(f) === key);
+  state.limitNotice = '';
+
+  if (existingIdx >= 0) {
+    state.favorites.splice(existingIdx, 1);
+    saveFavorites(state.favorites);
+    updateSearchFavBtn();
+    showFavToast(t(state.lang, 'favRemoved', loc.name));
+    if (fromDropdown) renderCurrentSearchDropdown();
+    return;
+  }
+
+  if (state.favorites.length >= MAX_FAVORITES) {
+    const msg = t(state.lang, 'favLimitReached');
+    state.limitNotice = msg;
+    showFavToast(msg);
+    if (fromDropdown) renderCurrentSearchDropdown();
+    return;
+  }
+
+  state.favorites.push({
+    name: loc.name,
+    latitude: loc.latitude,
+    longitude: loc.longitude,
+    admin1: loc.admin1 || '',
+    country: loc.country || '',
+  });
+  saveFavorites(state.favorites);
+  updateSearchFavBtn();
+  showFavToast(t(state.lang, 'favAdded', loc.name));
+  if (fromDropdown) renderCurrentSearchDropdown();
+}
+
+function removeFavorite(loc) {
+  if (!loc) return;
+  const key = locationKey(loc);
+  const next = state.favorites.filter((f) => locationKey(f) !== key);
+  if (next.length === state.favorites.length) return;
+  state.favorites = next;
+  state.limitNotice = '';
+  saveFavorites(state.favorites);
+  updateSearchFavBtn();
+  showFavToast(t(state.lang, 'favRemoved', loc.name));
+  renderCurrentSearchDropdown();
+}
+
 function updateModelBadge() {
   const meta = getSelectedModelMeta();
   dom.activeModelLabel.textContent = meta.shortLabel;
-  dom.sourceModelInfo.textContent = `Data: Open-Meteo · Model: ${meta.label}`;
+  dom.sourceModelInfo.textContent = `${t(state.lang, 'dataPrefix')}: Open-Meteo · ${t(state.lang, 'modelPrefix')}: ${meta.label}`;
+}
+
+function updateMapStyleText() {
+  const style = getMapStyleMeta(state.mapStyleId);
+  if (dom.mapStyleLabel) {
+    dom.mapStyleLabel.textContent = getMapStyleLabel(state.lang, style.id, style.label);
+  }
+  if (dom.sourceMapInfo) {
+    dom.sourceMapInfo.textContent = `${t(state.lang, 'mapPrefix')}: ${style.attributionSuffix}`;
+  }
 }
 
 function ensureCompatibleModelForDay() {
@@ -210,7 +377,8 @@ function syncTimelineUI() {
 
   const { dateLabel, timeLabel } = formatHourParts(
     dayDateStr,
-    state.hourInDay
+    state.hourInDay,
+    state.lang
   );
   dom.forecastDatetime.textContent = '';
   if (dateLabel) {
@@ -230,7 +398,7 @@ function syncTimelineUI() {
   dom.iconPause.classList.toggle('hidden', !state.isPlaying);
   dom.playPauseBtn.setAttribute(
     'aria-label',
-    state.isPlaying ? 'Pause forecast animation' : 'Play forecast animation'
+    state.isPlaying ? t(state.lang, 'pauseAria') : t(state.lang, 'playAria')
   );
   setActiveHourlyStripHour(
     dom.hourlyWeatherStrip,
@@ -250,12 +418,13 @@ function updateCenterHourlyUI() {
     dom.hourlyWeatherStrip,
     items,
     Math.floor(state.hourInDay),
-    handleSelectHour
+    handleSelectHour,
+    state.lang
   );
 }
 
 function updateAreaMinMaxUI() {
-  const labels = getDayLabels(state.gridData?.times);
+  const labels = getDayLabels(state.gridData?.times, state.lang);
   const minMax = computeVisibleAreaMinMax(
     state.gridData,
     map.getBounds(),
@@ -265,7 +434,8 @@ function updateAreaMinMaxUI() {
     dom.areaMinMaxLabel,
     dom.areaMinMaxValues,
     minMax,
-    labels[state.dayIndex]
+    labels[state.dayIndex],
+    state.lang
   );
 }
 
@@ -295,7 +465,8 @@ function refreshInterpolatedFrame() {
       dom.inspectValues,
       state.inspectedPoint.lat,
       state.inspectedPoint.lon,
-      sample
+      sample,
+      state.lang
     );
   }
 }
@@ -318,7 +489,8 @@ async function refreshRegionalModels(center) {
         state.availableModels,
         state.activeModelId,
         state.dayIndex,
-        handleSelectModel
+        handleSelectModel,
+        state.lang
       );
       updateModelBadge();
       if (modelSwitched) {
@@ -371,7 +543,8 @@ async function loadWeatherForViewport(force = false) {
       dom.dayTabs,
       data.times,
       state.dayIndex,
-      handleSelectDay
+      handleSelectDay,
+      state.lang
     );
     updateModelBadge();
     updateAreaMinMaxUI();
@@ -379,7 +552,7 @@ async function loadWeatherForViewport(force = false) {
     refreshInterpolatedFrame();
   } catch (err) {
     if (err.name === 'AbortError') return;
-    showError(err.message || 'Failed to load Open-Meteo weather data.');
+    showError(err.message || t(state.lang, 'loadError'));
   } finally {
     setLoading(false);
   }
@@ -406,14 +579,16 @@ function handleSelectDay(newDayIdx) {
     dom.dayTabs,
     state.gridData?.times,
     state.dayIndex,
-    handleSelectDay
+    handleSelectDay,
+    state.lang
   );
   renderModelOptions(
     dom.modelOptions,
     state.availableModels,
     state.activeModelId,
     state.dayIndex,
-    handleSelectModel
+    handleSelectModel,
+    state.lang
   );
 
   if (modelSwitched) {
@@ -437,7 +612,8 @@ function handleSelectModel(modelId) {
     state.availableModels,
     state.activeModelId,
     state.dayIndex,
-    handleSelectModel
+    handleSelectModel,
+    state.lang
   );
   closePopovers();
   loadWeatherForViewport(true);
@@ -456,13 +632,15 @@ function handleToggleLayer(layerId) {
     dom.layersList,
     state.activeLayers,
     state.thermalPaletteId,
-    handleToggleLayer
+    handleToggleLayer,
+    state.lang
   );
   renderLegends(
     dom.layerLegend,
     dom.floatingLegend,
     state.activeLayers,
-    state.thermalPaletteId
+    state.thermalPaletteId,
+    state.lang
   );
 }
 
@@ -474,18 +652,21 @@ function handleSelectPalette(paletteId) {
     dom.layersList,
     state.activeLayers,
     state.thermalPaletteId,
-    handleToggleLayer
+    handleToggleLayer,
+    state.lang
   );
   renderPaletteSelector(
     dom.paletteSelector,
     state.thermalPaletteId,
-    handleSelectPalette
+    handleSelectPalette,
+    state.lang
   );
   renderLegends(
     dom.layerLegend,
     dom.floatingLegend,
     state.activeLayers,
-    state.thermalPaletteId
+    state.thermalPaletteId,
+    state.lang
   );
 }
 
@@ -494,12 +675,7 @@ function applyMapStyle(styleId) {
   state.mapStyleId = style.id;
   document.body.dataset.mapStyle = style.id;
   document.body.classList.toggle('map-light', style.isLight);
-  if (dom.mapStyleLabel) {
-    dom.mapStyleLabel.textContent = style.label;
-  }
-  if (dom.sourceMapInfo) {
-    dom.sourceMapInfo.textContent = style.attribution;
-  }
+  updateMapStyleText();
 
   if (activeTileLayer) {
     map.removeLayer(activeTileLayer);
@@ -516,9 +692,142 @@ function applyMapStyle(styleId) {
   renderMapStyleOptions(
     dom.mapStyleOptions,
     state.mapStyleId,
-    handleSelectMapStyle
+    handleSelectMapStyle,
+    state.lang
   );
   localStorage.setItem('weather_m4dj_map_style_v4', style.id);
+}
+
+function applyLanguage(lang) {
+  const nextLang = normalizeLang(lang);
+  state.lang = nextLang;
+  localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+  document.documentElement.lang = nextLang;
+
+  if (dom.langLabel) dom.langLabel.textContent = t(nextLang, 'langBadge');
+  if (dom.langToggle) {
+    dom.langToggle.title = t(nextLang, 'langToggleTitle');
+    dom.langToggle.setAttribute('aria-label', t(nextLang, 'langToggleTitle'));
+  }
+
+  dom.mapEl?.setAttribute('aria-label', t(nextLang, 'mapAriaLabel'));
+  dom.controlCluster?.setAttribute('aria-label', t(nextLang, 'controlsAriaLabel'));
+
+  dom.modelToggle.title = t(nextLang, 'modelTitle');
+  dom.modelMenu.setAttribute('aria-label', t(nextLang, 'modelMenuTitle'));
+  if (dom.modelMenuTitle) dom.modelMenuTitle.textContent = t(nextLang, 'modelMenuTitle');
+  if (dom.modelRegionNote) dom.modelRegionNote.textContent = t(nextLang, 'modelRegionNote');
+
+  dom.layersToggle.title = t(nextLang, 'layersTitle');
+  if (dom.layersBtnLabel) dom.layersBtnLabel.textContent = t(nextLang, 'layersLabel');
+  dom.layersMenu.setAttribute('aria-label', t(nextLang, 'layersMenuTitle'));
+  if (dom.layersMenuTitle) dom.layersMenuTitle.textContent = t(nextLang, 'layersMenuTitle');
+  if (dom.layersMenuSubtitle) dom.layersMenuSubtitle.textContent = t(nextLang, 'layersSubtitle');
+
+  dom.mapStyleToggle.title = t(nextLang, 'mapStyleTitle');
+  dom.mapStyleMenu.setAttribute('aria-label', t(nextLang, 'mapStyleMenuTitle'));
+  if (dom.mapStyleMenuTitle) dom.mapStyleMenuTitle.textContent = t(nextLang, 'mapStyleMenuTitle');
+  if (dom.mapStyleMenuSubtitle) dom.mapStyleMenuSubtitle.textContent = t(nextLang, 'mapStyleSubtitle');
+
+  if (dom.pwaInstallBtn) {
+    dom.pwaInstallBtn.title = t(nextLang, 'installTitle');
+    dom.pwaInstallBtn.setAttribute('aria-label', t(nextLang, 'installAria'));
+  }
+  if (dom.iosInstallTitle) dom.iosInstallTitle.textContent = t(nextLang, 'installModalTitle');
+  if (dom.iosInstallClose) dom.iosInstallClose.textContent = t(nextLang, 'close');
+
+  dom.searchInput.placeholder = t(nextLang, 'searchPlaceholder');
+  dom.searchInput.setAttribute('aria-label', t(nextLang, 'searchAria'));
+  dom.searchClear.title = t(nextLang, 'clearSearch');
+  dom.searchClear.setAttribute('aria-label', t(nextLang, 'clearSearch'));
+
+  if (dom.areaFeelsLabel) dom.areaFeelsLabel.textContent = t(nextLang, 'feelsLike');
+  if (dom.areaFeels) dom.areaFeels.title = t(nextLang, 'feelsLikeTitle');
+  if (dom.loadingText) dom.loadingText.textContent = t(nextLang, 'updatingGrid');
+
+  dom.gpsLocate.title = t(nextLang, 'gpsTitle');
+  dom.gpsLocate.setAttribute('aria-label', t(nextLang, 'gpsAria'));
+  dom.zoomIn.title = t(nextLang, 'zoomInTitle');
+  dom.zoomIn.setAttribute('aria-label', t(nextLang, 'zoomInTitle'));
+  dom.zoomOut.title = t(nextLang, 'zoomOutTitle');
+  dom.zoomOut.setAttribute('aria-label', t(nextLang, 'zoomOutTitle'));
+
+  dom.playPauseBtn.title = t(nextLang, 'playPauseTitle');
+  dom.speedToggle.title = t(nextLang, 'speedTitle');
+  dom.speedToggle.setAttribute('aria-label', t(nextLang, 'speedAria'));
+  dom.hourSlider.setAttribute('aria-label', t(nextLang, 'hourSliderAria'));
+  dom.hourlyWeatherStrip?.setAttribute('aria-label', t(nextLang, 'hourlyStripAria'));
+  dom.dayTabs?.setAttribute('aria-label', t(nextLang, 'dayTabsAria'));
+  dom.errorRetry.textContent = t(nextLang, 'retry');
+  dom.inspectClose.setAttribute('aria-label', t(nextLang, 'closeInspectAria'));
+
+  updateMapStyleText();
+  updateModelBadge();
+  updateSearchFavBtn();
+  renderDayTabs(
+    dom.dayTabs,
+    state.gridData?.times,
+    state.dayIndex,
+    handleSelectDay,
+    nextLang
+  );
+  renderLayersMenu(
+    dom.layersList,
+    state.activeLayers,
+    state.thermalPaletteId,
+    handleToggleLayer,
+    nextLang
+  );
+  renderPaletteSelector(
+    dom.paletteSelector,
+    state.thermalPaletteId,
+    handleSelectPalette,
+    nextLang
+  );
+  renderLegends(
+    dom.layerLegend,
+    dom.floatingLegend,
+    state.activeLayers,
+    state.thermalPaletteId,
+    nextLang
+  );
+  renderModelOptions(
+    dom.modelOptions,
+    state.availableModels,
+    state.activeModelId,
+    state.dayIndex,
+    handleSelectModel,
+    nextLang
+  );
+  renderMapStyleOptions(
+    dom.mapStyleOptions,
+    state.mapStyleId,
+    handleSelectMapStyle,
+    nextLang
+  );
+  updateAreaMinMaxUI();
+  updateCenterHourlyUI();
+  syncTimelineUI();
+
+  if (state.inspectedPoint && state.currentSnapshot) {
+    const sample = sampleSnapshotAt(
+      state.currentSnapshot,
+      state.inspectedPoint.lat,
+      state.inspectedPoint.lon
+    );
+    renderPointInspection(
+      dom.inspectCoords,
+      dom.inspectValues,
+      state.inspectedPoint.lat,
+      state.inspectedPoint.lon,
+      sample,
+      nextLang
+    );
+  }
+
+  if (!dom.searchResults.classList.contains('hidden')) {
+    renderCurrentSearchDropdown();
+  }
 }
 
 function handleSelectMapStyle(styleId) {
@@ -574,7 +883,8 @@ function animationTick(now) {
         dom.dayTabs,
         state.gridData?.times,
         state.dayIndex,
-        handleSelectDay
+        handleSelectDay,
+        state.lang
       );
       updateAreaMinMaxUI();
       updateCenterHourlyUI();
@@ -630,6 +940,12 @@ dom.mapStyleToggle?.addEventListener('click', (e) => {
   }
 });
 
+dom.langToggle?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closePopovers();
+  applyLanguage(state.lang === 'sl' ? 'en' : 'sl');
+});
+
 document.addEventListener('click', (e) => {
   if (
     !dom.modelMenu.contains(e.target) &&
@@ -651,7 +967,7 @@ let gpsMarker = null;
 
 function handleLocateUser() {
   if (!('geolocation' in navigator)) {
-    showError('Geolocation is not supported by your browser.');
+    showError(t(state.lang, 'geoUnsupported'));
     return;
   }
 
@@ -665,6 +981,14 @@ function handleLocateUser() {
       dom.gpsLocate.disabled = false;
 
       const { latitude, longitude } = pos.coords;
+      state.selectedLocation = {
+        name: `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
+        latitude,
+        longitude,
+        admin1: '',
+        country: 'GPS',
+      };
+      updateSearchFavBtn();
       if (gpsMarker) {
         gpsMarker.setLatLng([latitude, longitude]);
       } else {
@@ -690,9 +1014,9 @@ function handleLocateUser() {
       dom.gpsLocate.classList.remove('locating');
       dom.gpsLocate.disabled = false;
       if (err.code === err.PERMISSION_DENIED) {
-        showError('Location access denied. Enable GPS/location permission or use search.');
+        showError(t(state.lang, 'geoDenied'));
       } else {
-        showError('Unable to determine your current GPS position.');
+        showError(t(state.lang, 'geoError'));
       }
     },
     {
@@ -741,7 +1065,14 @@ map.on('click', (e) => {
   const { lat, lng } = e.latlng;
   state.inspectedPoint = { lat, lon: lng };
   const sample = sampleSnapshotAt(state.currentSnapshot, lat, lng);
-  renderPointInspection(dom.inspectCoords, dom.inspectValues, lat, lng, sample);
+  renderPointInspection(
+    dom.inspectCoords,
+    dom.inspectValues,
+    lat,
+    lng,
+    sample,
+    state.lang
+  );
   dom.pointInspect.classList.remove('hidden');
 });
 
@@ -764,16 +1095,49 @@ map.on('moveend zoomend', () => {
   }, delay);
 });
 
-// Geocoding Search
+// Geocoding Search & Favorites Dropdown
 function hideSearchDropdown() {
   dom.searchResults.classList.add('hidden');
   dom.searchInput.setAttribute('aria-expanded', 'false');
   state.searchActiveIndex = -1;
+  state.limitNotice = '';
+}
+
+function renderCurrentSearchDropdown() {
+  renderSearchResults(dom.searchResults, {
+    results: state.searchResults,
+    activeIndex: state.searchActiveIndex,
+    favorites: state.favorites,
+    isFavoriteFn: isFavorite,
+    isFavoritesView: state.isFavoritesView,
+    maxFavorites: MAX_FAVORITES,
+    lang: state.lang,
+    limitNotice: state.limitNotice,
+    onSelect: selectSearchLocation,
+    onToggleFavorite: (loc) => toggleFavorite(loc, { fromDropdown: true }),
+    onRemoveFavorite: removeFavorite,
+  });
+  dom.searchInput.setAttribute('aria-expanded', 'true');
+}
+
+function showFavoritesDropdown() {
+  state.isFavoritesView = true;
+  state.limitNotice = '';
+  state.searchActiveIndex = state.favorites.length > 0 ? 0 : -1;
+  renderCurrentSearchDropdown();
 }
 
 function selectSearchLocation(loc) {
+  state.selectedLocation = {
+    name: loc.name,
+    latitude: loc.latitude,
+    longitude: loc.longitude,
+    admin1: loc.admin1 || '',
+    country: loc.country || '',
+  };
   dom.searchInput.value = loc.name;
   dom.searchClear.classList.remove('hidden');
+  updateSearchFavBtn();
   hideSearchDropdown();
 
   forceNextViewportLoad = true;
@@ -786,22 +1150,41 @@ async function performSearch(query) {
   searchAbortController = new AbortController();
 
   try {
-    const results = await searchLocations(query, searchAbortController.signal);
+    const results = await searchLocations(
+      query,
+      searchAbortController.signal,
+      state.lang
+    );
+    state.isFavoritesView = false;
+    state.limitNotice = '';
     state.searchResults = results;
     state.searchActiveIndex = results.length > 0 ? 0 : -1;
-    renderSearchResults(
-      dom.searchResults,
-      results,
-      state.searchActiveIndex,
-      selectSearchLocation
-    );
-    dom.searchInput.setAttribute('aria-expanded', 'true');
+    renderCurrentSearchDropdown();
   } catch (err) {
     if (err.name === 'AbortError') return;
+    state.isFavoritesView = false;
     state.searchResults = [];
-    renderSearchResults(dom.searchResults, [], -1, selectSearchLocation);
+    state.searchActiveIndex = -1;
+    renderCurrentSearchDropdown();
   }
 }
+
+dom.searchFavBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleFavorite(state.selectedLocation, {
+    fromDropdown: !dom.searchResults.classList.contains('hidden'),
+  });
+});
+
+dom.searchInput.addEventListener('focus', () => {
+  const val = dom.searchInput.value.trim();
+  if (val.length < 2) {
+    showFavoritesDropdown();
+  } else if (state.searchResults.length > 0) {
+    state.isFavoritesView = false;
+    renderCurrentSearchDropdown();
+  }
+});
 
 dom.searchInput.addEventListener('input', (e) => {
   const val = e.target.value;
@@ -809,7 +1192,7 @@ dom.searchInput.addEventListener('input', (e) => {
 
   clearTimeout(searchDebounceTimer);
   if (val.trim().length < 2) {
-    hideSearchDropdown();
+    showFavoritesDropdown();
     return;
   }
 
@@ -823,34 +1206,23 @@ dom.searchInput.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.key === 'ArrowDown' && state.searchResults.length > 0) {
+  const activeList = state.isFavoritesView
+    ? state.favorites
+    : state.searchResults;
+
+  if (e.key === 'ArrowDown' && activeList.length > 0) {
+    e.preventDefault();
+    state.searchActiveIndex = (state.searchActiveIndex + 1) % activeList.length;
+    renderCurrentSearchDropdown();
+  } else if (e.key === 'ArrowUp' && activeList.length > 0) {
     e.preventDefault();
     state.searchActiveIndex =
-      (state.searchActiveIndex + 1) % state.searchResults.length;
-    renderSearchResults(
-      dom.searchResults,
-      state.searchResults,
-      state.searchActiveIndex,
-      selectSearchLocation
-    );
-  } else if (e.key === 'ArrowUp' && state.searchResults.length > 0) {
-    e.preventDefault();
-    state.searchActiveIndex =
-      (state.searchActiveIndex - 1 + state.searchResults.length) %
-      state.searchResults.length;
-    renderSearchResults(
-      dom.searchResults,
-      state.searchResults,
-      state.searchActiveIndex,
-      selectSearchLocation
-    );
+      (state.searchActiveIndex - 1 + activeList.length) % activeList.length;
+    renderCurrentSearchDropdown();
   } else if (e.key === 'Enter') {
     e.preventDefault();
-    if (
-      state.searchResults.length > 0 &&
-      state.searchActiveIndex >= 0
-    ) {
-      selectSearchLocation(state.searchResults[state.searchActiveIndex]);
+    if (activeList.length > 0 && state.searchActiveIndex >= 0) {
+      selectSearchLocation(activeList[state.searchActiveIndex]);
     } else if (dom.searchInput.value.trim().length >= 2) {
       performSearch(dom.searchInput.value).then(() => {
         if (state.searchResults.length > 0) {
@@ -865,40 +1237,15 @@ dom.searchClear.addEventListener('click', () => {
   dom.searchInput.value = '';
   dom.searchClear.classList.add('hidden');
   state.searchResults = [];
-  hideSearchDropdown();
+  state.limitNotice = '';
+  showFavoritesDropdown();
   dom.searchInput.focus();
 });
 
 // Initial UI Render & Startup Fetch
 applyMapStyle(state.mapStyleId);
 layersController.setThermalPalette(state.thermalPaletteId);
-renderDayTabs(dom.dayTabs, null, state.dayIndex, handleSelectDay);
-renderLayersMenu(
-  dom.layersList,
-  state.activeLayers,
-  state.thermalPaletteId,
-  handleToggleLayer
-);
-renderPaletteSelector(
-  dom.paletteSelector,
-  state.thermalPaletteId,
-  handleSelectPalette
-);
-renderLegends(
-  dom.layerLegend,
-  dom.floatingLegend,
-  state.activeLayers,
-  state.thermalPaletteId
-);
-renderModelOptions(
-  dom.modelOptions,
-  state.availableModels,
-  state.activeModelId,
-  state.dayIndex,
-  handleSelectModel
-);
-updateModelBadge();
-syncTimelineUI();
+applyLanguage(state.lang);
 
 // Start initial data load for Nova Gorica, Slovenia
 refreshRegionalModels(map.getCenter());
@@ -947,8 +1294,8 @@ dom.pwaInstallBtn?.addEventListener('click', async () => {
   } else {
     if (iosInstallText) {
       iosInstallText.innerHTML = isIOS
-        ? '1. Tap the <strong>Share</strong> icon in Safari.<br />2. Scroll down and tap <strong>Add to Home Screen</strong>.'
-        : '1. Open this app directly in Chrome/Edge (outside preview).<br />2. Tap browser menu (<strong>⋮</strong>) → <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+        ? t(state.lang, 'installGuideIOS')
+        : t(state.lang, 'installGuideOther');
     }
     dom.iosInstallModal?.classList.remove('hidden');
   }

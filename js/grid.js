@@ -170,8 +170,8 @@ export function computeVisibleAreaMinMax(gridData, bounds, dayIndex) {
 
 /**
  * Computes a 24-hour forecast strip (00..23) at the visible area center
- * for the selected forecast day, using bilinear temperature interpolation
- * and the nearest grid point's WMO weather_code.
+ * for the selected forecast day, using bilinear interpolation for temperature
+ * and precipitation/snowfall, and the nearest grid point's WMO weather_code.
  */
 export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayIndex) {
   if (!gridData || !gridData.points?.length) return [];
@@ -204,22 +204,24 @@ export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayInde
   const maxLen = nearestPt?.hourly?.temperature_2m?.length || 0;
   const items = [];
 
+  const bilerpHourly = (field, idx) => {
+    const a = lerp(p00.hourly[field]?.[idx], p10.hourly[field]?.[idx], tx);
+    const b = lerp(p01.hourly[field]?.[idx], p11.hourly[field]?.[idx], tx);
+    const val = lerp(a, b, ty);
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  };
+
   for (let h = 0; h < 24; h++) {
     const idx = baseIdx + h;
     let temp = null;
+    let precip = 0;
+    let snow = 0;
     let weatherCode = null;
 
     if (idx < maxLen) {
-      const t00 = p00.hourly.temperature_2m[idx];
-      const t10 = p10.hourly.temperature_2m[idx];
-      const t01 = p01.hourly.temperature_2m[idx];
-      const t11 = p11.hourly.temperature_2m[idx];
-      const a = lerp(t00, t10, tx);
-      const b = lerp(t01, t11, tx);
-      const interp = lerp(a, b, ty);
-      if (typeof interp === 'number' && Number.isFinite(interp)) {
-        temp = interp;
-      }
+      temp = bilerpHourly('temperature_2m', idx);
+      precip = Math.max(0, bilerpHourly('precipitation', idx) ?? 0);
+      snow = Math.max(0, bilerpHourly('snowfall', idx) ?? 0);
       weatherCode = nearestPt.hourly.weather_code?.[idx] ?? null;
     }
 
@@ -227,6 +229,8 @@ export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayInde
       hour: h,
       label: String(h).padStart(2, '0'),
       temp,
+      precip,
+      snow,
       weatherCode,
       isDay: h >= 6 && h <= 18,
     });

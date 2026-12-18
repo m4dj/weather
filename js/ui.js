@@ -1,63 +1,52 @@
 /**
- * UI Controls, Menus, Legends, Search Autocomplete, and Timeline Readouts
+ * UI Controls, Menus, Legends, Search Autocomplete, Favorites, and Timeline Readouts
  */
 
+import {
+  DEFAULT_LANG,
+  formatHourPartsLocalized,
+  getInspectLabel,
+  getLayerName,
+  getLocalizedDayLabels,
+  getMapStyleDesc,
+  getMapStyleLabel,
+  getModelDescription,
+  getPaletteLabel,
+  getWeatherConditionLabelLocalized,
+  t,
+} from './i18n.js';
 import {
   LAYER_DEFINITIONS,
   THERMAL_PALETTES,
   getThermalPalette,
-  getWeatherConditionLabel,
   getWeatherIconSvg,
 } from './layers.js';
 
-export function formatHourParts(dayDateStr, hourFloat) {
-  const wholeHour = Math.floor(hourFloat) % 24;
-  const mins = Math.floor((hourFloat - Math.floor(hourFloat)) * 60);
-  const hh = String(wholeHour).padStart(2, '0');
-  const mm = String(Math.floor(mins / 15) * 15).padStart(2, '0');
-  const timeLabel = `${hh}:${mm}`;
+const STAR_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.6 14.9 8.5 21.4 9.4 16.7 14 17.8 20.5 12 17.4 6.2 20.5 7.3 14 2.6 9.4 9.1 8.5 12 2.6"/></svg>`;
+const STAR_FILLED_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.6 14.9 8.5 21.4 9.4 16.7 14 17.8 20.5 12 17.4 6.2 20.5 7.3 14 2.6 9.4 9.1 8.5 12 2.6"/></svg>`;
+const CLOSE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 
-  if (!dayDateStr) return { dateLabel: '', timeLabel };
-
-  const [y, m, d] = dayDateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  const dateLabel = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(dt);
-
-  return { dateLabel, timeLabel };
+export function formatHourParts(dayDateStr, hourFloat, lang = DEFAULT_LANG) {
+  return formatHourPartsLocalized(dayDateStr, hourFloat, lang);
 }
 
-export function formatHourDisplay(dayDateStr, hourFloat) {
-  const { dateLabel, timeLabel } = formatHourParts(dayDateStr, hourFloat);
+export function formatHourDisplay(dayDateStr, hourFloat, lang = DEFAULT_LANG) {
+  const { dateLabel, timeLabel } = formatHourParts(dayDateStr, hourFloat, lang);
   return dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;
 }
 
-export function getDayLabels(times) {
-  const labels = ['Today', 'Tomorrow', 'Day +2', 'Day +3'];
-  if (!Array.isArray(times) || times.length < 24) return labels;
-
-  return [0, 1, 2, 3].map((dayIdx) => {
-    const iso = times[dayIdx * 24];
-    if (!iso) return labels[dayIdx];
-    const datePart = iso.slice(0, 10);
-    if (dayIdx === 0) return 'Today';
-    if (dayIdx === 1) return 'Tomorrow';
-    const [y, m, d] = datePart.split('-').map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    return new Intl.DateTimeFormat('en-US', {
-      weekday: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    }).format(dt);
-  });
+export function getDayLabels(times, lang = DEFAULT_LANG) {
+  return getLocalizedDayLabels(times, lang);
 }
 
-export function renderDayTabs(container, times, activeDayIndex, onSelectDay) {
-  const labels = getDayLabels(times);
+export function renderDayTabs(
+  container,
+  times,
+  activeDayIndex,
+  onSelectDay,
+  lang = DEFAULT_LANG
+) {
+  const labels = getDayLabels(times, lang);
   container.innerHTML = '';
 
   labels.forEach((label, idx) => {
@@ -106,14 +95,21 @@ export function renderHourlyWeatherStrip(
   container,
   hourlyItems,
   activeHour,
-  onSelectHour
+  onSelectHour,
+  lang = DEFAULT_LANG
 ) {
   if (!container) return;
   container.innerHTML = '';
 
   if (!Array.isArray(hourlyItems) || hourlyItems.length === 0) {
+    container.classList.remove('has-precip');
     return;
   }
+
+  const hasAnyPrecip = hourlyItems.some(
+    (it) => (it.precip ?? 0) >= 0.1 || (it.snow ?? 0) >= 0.1
+  );
+  container.classList.toggle('has-precip', hasAnyPrecip);
 
   for (const item of hourlyItems) {
     const isAvailable =
@@ -127,16 +123,49 @@ export function renderHourlyWeatherStrip(
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     btn.disabled = !isAvailable;
 
-    const condLabel = getWeatherConditionLabel(item.weatherCode);
+    const precipVal = typeof item.precip === 'number' ? item.precip : 0;
+    const snowVal = typeof item.snow === 'number' ? item.snow : 0;
+    const isSnow = snowVal >= 0.1;
+    const hasPrecip = precipVal >= 0.1 || isSnow;
+
+    const condLabel = getWeatherConditionLabelLocalized(item.weatherCode, lang);
     const tempStr = isAvailable ? `${Math.round(item.temp)}°` : '--';
-    btn.title = isAvailable
+
+    let tooltip = isAvailable
       ? `${item.label}:00 · ${condLabel} · ${item.temp.toFixed(1)}°C`
-      : `${item.label}:00 · Unavailable`;
+      : `${item.label}:00 · ${t(lang, 'unavailable')}`;
+    if (isAvailable && precipVal >= 0.1) {
+      tooltip += ` · ${precipVal.toFixed(1)} ${t(lang, 'precipUnitShort')}`;
+    }
+    if (isAvailable && isSnow) {
+      tooltip += ` · ${snowVal.toFixed(1)} ${t(lang, 'snowUnitShort')}`;
+    }
+    btn.title = tooltip;
+
+    let precipMarkup = '';
+    if (hasAnyPrecip) {
+      if (isAvailable && hasPrecip) {
+        const displayVal =
+          precipVal >= 10 ? String(Math.round(precipVal)) : precipVal.toFixed(1);
+        const snowLabel = `${snowVal.toFixed(1)}`;
+        const textVal = !isSnow || precipVal >= 0.1 ? displayVal : snowLabel;
+        const intensity = Math.min(1, Math.max(0.2, (isSnow ? snowVal * 2.5 : precipVal) / 4));
+        const barWidthPct = Math.round(intensity * 100);
+        precipMarkup = `
+          <span class="hour-chip-precip${isSnow ? ' is-snow' : ''}" aria-hidden="true">
+            <span class="hour-chip-precip-bar" style="width:${barWidthPct}%"></span>
+            <span class="hour-chip-precip-val">${textVal}</span>
+          </span>`;
+      } else {
+        precipMarkup = `<span class="hour-chip-precip empty" aria-hidden="true"></span>`;
+      }
+    }
 
     btn.innerHTML = `
       <span class="hour-chip-time">${item.label}</span>
       <span class="hour-chip-icon" aria-hidden="true">${getWeatherIconSvg(item.weatherCode, item.isDay)}</span>
       <span class="hour-chip-temp">${tempStr}</span>
+      ${precipMarkup}
     `;
 
     btn.addEventListener('click', () => onSelectHour(item.hour));
@@ -155,7 +184,6 @@ function scrollActiveHourChipIntoView(container, activeHour, behavior = 'smooth'
   const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
   const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
 
-  // Only scroll horizontally if chip is near or outside visible edges of strip
   const viewLeft = container.scrollLeft;
   const viewRight = viewLeft + container.clientWidth;
   const chipLeft = chip.offsetLeft;
@@ -186,7 +214,8 @@ export function renderModelOptions(
   models,
   activeModelId,
   dayIndex,
-  onSelectModel
+  onSelectModel,
+  lang = DEFAULT_LANG
 ) {
   container.innerHTML = '';
   const compatible = models.filter((m) => m.supportedDays?.[dayIndex]);
@@ -194,7 +223,7 @@ export function renderModelOptions(
   if (compatible.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'search-empty';
-    empty.textContent = 'No models verified for this region.';
+    empty.textContent = t(lang, 'noModelsForRegion');
     container.appendChild(empty);
     return;
   }
@@ -213,7 +242,7 @@ export function renderModelOptions(
 
     const descEl = document.createElement('div');
     descEl.className = 'model-option-desc';
-    descEl.textContent = model.description;
+    descEl.textContent = getModelDescription(lang, model.id, model.description);
 
     left.appendChild(nameEl);
     left.appendChild(descEl);
@@ -237,7 +266,7 @@ export const MAP_STYLES = [
     description: 'Bright Google-style roads & terrain',
     swatch: 'linear-gradient(135deg, #f8fafc 0%, #fde68a 48%, #93c5fd 100%)',
     isLight: true,
-    attribution: 'Map: © Esri · OpenStreetMap',
+    attributionSuffix: '© Esri · OpenStreetMap',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     options: { maxNativeZoom: 18, maxZoom: 19 },
   },
@@ -247,7 +276,7 @@ export const MAP_STYLES = [
     description: 'Detailed streets, trails & POIs',
     swatch: 'linear-gradient(135deg, #f1f5f9 0%, #bbf7d0 50%, #fed7aa 100%)',
     isLight: true,
-    attribution: 'Map: © OpenStreetMap',
+    attributionSuffix: '© OpenStreetMap',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     options: { maxZoom: 19 },
   },
@@ -257,7 +286,7 @@ export const MAP_STYLES = [
     description: 'Contours, peaks & mountain passes',
     swatch: 'linear-gradient(135deg, #dcfce7 0%, #d97706 55%, #f5f5f4 100%)',
     isLight: true,
-    attribution: 'Map: © OpenTopoMap · © OSM',
+    attributionSuffix: '© OpenTopoMap · © OSM',
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
     options: { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19 },
   },
@@ -267,7 +296,7 @@ export const MAP_STYLES = [
     description: 'Aerial Earth imagery',
     swatch: 'linear-gradient(135deg, #14532d 0%, #1e3a8a 55%, #0f172a 100%)',
     isLight: false,
-    attribution: 'Map: © Esri · World Imagery',
+    attributionSuffix: '© Esri · World Imagery',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     options: { maxNativeZoom: 18, maxZoom: 19 },
   },
@@ -277,7 +306,7 @@ export const MAP_STYLES = [
     description: 'Clean neutral night cartography',
     swatch: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%)',
     isLight: false,
-    attribution: 'Map: © Esri · Canvas Dark',
+    attributionSuffix: '© Esri · Canvas Dark',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     overlayUrl:
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
@@ -289,7 +318,12 @@ export function getMapStyleMeta(styleId) {
   return MAP_STYLES.find((s) => s.id === styleId) || MAP_STYLES[0];
 }
 
-export function renderMapStyleOptions(container, activeStyleId, onSelectStyle) {
+export function renderMapStyleOptions(
+  container,
+  activeStyleId,
+  onSelectStyle,
+  lang = DEFAULT_LANG
+) {
   if (!container) return;
   container.innerHTML = '';
 
@@ -303,11 +337,11 @@ export function renderMapStyleOptions(container, activeStyleId, onSelectStyle) {
     const left = document.createElement('div');
     const nameEl = document.createElement('div');
     nameEl.className = 'model-option-name';
-    nameEl.textContent = style.label;
+    nameEl.textContent = getMapStyleLabel(lang, style.id, style.label);
 
     const descEl = document.createElement('div');
     descEl.className = 'model-option-desc';
-    descEl.textContent = style.description;
+    descEl.textContent = getMapStyleDesc(lang, style.id, style.description);
 
     left.appendChild(nameEl);
     left.appendChild(descEl);
@@ -328,7 +362,8 @@ export function renderLayersMenu(
   container,
   activeLayers,
   thermalPaletteId,
-  onToggleLayer
+  onToggleLayer,
+  lang = DEFAULT_LANG
 ) {
   container.innerHTML = '';
   const palette = getThermalPalette(thermalPaletteId);
@@ -350,7 +385,7 @@ export function renderLayersMenu(
 
     const name = document.createElement('span');
     name.className = 'layer-name';
-    name.textContent = layer.name;
+    name.textContent = getLayerName(lang, layer.id, layer.name);
 
     left.appendChild(swatch);
     left.appendChild(name);
@@ -369,13 +404,14 @@ export function renderLayersMenu(
 export function renderPaletteSelector(
   container,
   activePaletteId,
-  onSelectPalette
+  onSelectPalette,
+  lang = DEFAULT_LANG
 ) {
   container.innerHTML = '';
 
   const header = document.createElement('div');
   header.className = 'palette-header';
-  header.innerHTML = '<span>Temperature overlay</span>';
+  header.innerHTML = `<span>${t(lang, 'tempOverlay')}</span>`;
 
   const options = document.createElement('div');
   options.className = 'palette-options';
@@ -391,7 +427,7 @@ export function renderPaletteSelector(
     sw.style.background = pal.swatch;
 
     const lbl = document.createElement('span');
-    lbl.textContent = pal.label;
+    lbl.textContent = getPaletteLabel(lang, pal.id, pal.label);
 
     btn.appendChild(sw);
     btn.appendChild(lbl);
@@ -407,7 +443,8 @@ export function renderLegends(
   menuLegendEl,
   floatingLegendEl,
   activeLayers,
-  thermalPaletteId = 'blue_red'
+  thermalPaletteId = 'blue_red',
+  lang = DEFAULT_LANG
 ) {
   const palette = getThermalPalette(thermalPaletteId);
   const activeDefs = LAYER_DEFINITIONS.filter((l) => activeLayers.has(l.id));
@@ -416,10 +453,11 @@ export function renderLegends(
     defs
       .map((l) => {
         const swatch = l.id === 'temperature' ? palette.swatch : l.swatch;
+        const layerTitle = getLayerName(lang, l.id, l.name);
         return `
       <div class="legend-row">
         <div class="legend-title-row">
-          <span>${l.name}</span>
+          <span>${layerTitle}</span>
           <span>${l.unit}</span>
         </div>
         <div class="legend-bar" style="background: ${swatch};"></div>
@@ -433,25 +471,104 @@ export function renderLegends(
       .join('');
 
   if (activeDefs.length === 0) {
-    menuLegendEl.innerHTML =
-      '<div class="legend-title-row"><span>No active layers</span></div>';
+    menuLegendEl.innerHTML = `<div class="legend-title-row"><span>${t(lang, 'noActiveLayers')}</span></div>`;
     floatingLegendEl.classList.add('hidden');
     floatingLegendEl.innerHTML = '';
     return;
   }
 
   menuLegendEl.innerHTML = buildLegendMarkup(activeDefs);
-  // Show compact primary legend(s) (up to 2) on the map HUD
   floatingLegendEl.classList.remove('hidden');
   floatingLegendEl.innerHTML = buildLegendMarkup(activeDefs.slice(0, 2));
 }
 
-export function renderSearchResults(container, results, activeIndex, onSelect) {
+export function renderSearchResults(
+  container,
+  {
+    results = [],
+    activeIndex = -1,
+    favorites = [],
+    isFavoriteFn = () => false,
+    isFavoritesView = false,
+    maxFavorites = 5,
+    lang = DEFAULT_LANG,
+    limitNotice = '',
+    onSelect = () => {},
+    onToggleFavorite = () => {},
+    onRemoveFavorite = () => {},
+  }
+) {
   container.innerHTML = '';
+
+  if (isFavoritesView) {
+    const header = document.createElement('li');
+    header.className = 'search-section-header';
+    header.innerHTML = `<span>${t(lang, 'favoritesHeader')}</span><span class="search-fav-count">${favorites.length}/${maxFavorites}</span>`;
+    container.appendChild(header);
+
+    if (favorites.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'search-empty';
+      empty.textContent = t(lang, 'favoritesEmpty');
+      container.appendChild(empty);
+      container.classList.remove('hidden');
+      return;
+    }
+
+    favorites.forEach((loc, idx) => {
+      const li = document.createElement('li');
+      li.role = 'option';
+      li.className = 'search-result-row';
+      li.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `search-result-item${idx === activeIndex ? ' active' : ''}`;
+
+      const name = document.createElement('span');
+      name.className = 'search-result-name';
+      name.textContent = loc.name;
+
+      const metaParts = [loc.admin1, loc.country].filter(Boolean);
+      const meta = document.createElement('span');
+      meta.className = 'search-result-meta';
+      meta.textContent = metaParts.join(' · ');
+
+      btn.appendChild(name);
+      if (metaParts.length > 0) btn.appendChild(meta);
+      btn.addEventListener('click', () => onSelect(loc));
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'icon-btn search-fav-remove';
+      removeBtn.title = t(lang, 'favRemove');
+      removeBtn.setAttribute('aria-label', `${t(lang, 'favRemove')}: ${loc.name}`);
+      removeBtn.innerHTML = CLOSE_SVG;
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onRemoveFavorite(loc);
+      });
+
+      li.appendChild(btn);
+      li.appendChild(removeBtn);
+      container.appendChild(li);
+    });
+
+    if (limitNotice) {
+      const notice = document.createElement('li');
+      notice.className = 'search-limit-notice';
+      notice.textContent = limitNotice;
+      container.appendChild(notice);
+    }
+
+    container.classList.remove('hidden');
+    return;
+  }
+
   if (!results || results.length === 0) {
     const li = document.createElement('li');
     li.className = 'search-empty';
-    li.textContent = 'No matching locations found.';
+    li.textContent = t(lang, 'noSearchResults');
     container.appendChild(li);
     container.classList.remove('hidden');
     return;
@@ -460,6 +577,7 @@ export function renderSearchResults(container, results, activeIndex, onSelect) {
   results.forEach((loc, idx) => {
     const li = document.createElement('li');
     li.role = 'option';
+    li.className = 'search-result-row';
     li.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
 
     const btn = document.createElement('button');
@@ -482,9 +600,32 @@ export function renderSearchResults(container, results, activeIndex, onSelect) {
     btn.appendChild(name);
     btn.appendChild(meta);
     btn.addEventListener('click', () => onSelect(loc));
+
+    const fav = Boolean(isFavoriteFn(loc));
+    const starBtn = document.createElement('button');
+    starBtn.type = 'button';
+    starBtn.className = `icon-btn search-fav-toggle${fav ? ' is-favorite' : ''}`;
+    const starLabel = fav ? t(lang, 'favRemove') : t(lang, 'favAdd');
+    starBtn.title = starLabel;
+    starBtn.setAttribute('aria-label', `${starLabel}: ${loc.name}`);
+    starBtn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+    starBtn.innerHTML = fav ? STAR_FILLED_SVG : STAR_SVG;
+    starBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onToggleFavorite(loc);
+    });
+
     li.appendChild(btn);
+    li.appendChild(starBtn);
     container.appendChild(li);
   });
+
+  if (limitNotice) {
+    const notice = document.createElement('li');
+    notice.className = 'search-limit-notice';
+    notice.textContent = limitNotice;
+    container.appendChild(notice);
+  }
 
   container.classList.remove('hidden');
 }
@@ -493,11 +634,12 @@ export function updateAreaMinMaxDisplay(
   labelEl,
   valuesEl,
   minMax,
-  dayLabel
+  dayLabel,
+  lang = DEFAULT_LANG
 ) {
-  labelEl.textContent = 'Area';
+  labelEl.textContent = t(lang, 'area');
   if (labelEl.parentElement && dayLabel) {
-    labelEl.parentElement.title = `Visible area (${dayLabel}) daily minimum and maximum temperature`;
+    labelEl.parentElement.title = t(lang, 'areaTitleWithDay', dayLabel);
   }
   if (minMax.min === null || minMax.max === null) {
     valuesEl.textContent = '--° / --°';
@@ -514,13 +656,20 @@ export function updateFeelsLikeDisplay(valueEl, apparentTemp) {
   valueEl.textContent = `${apparentTemp.toFixed(1)}°C`;
 }
 
-export function renderPointInspection(coordsEl, valuesEl, lat, lon, sample) {
+export function renderPointInspection(
+  coordsEl,
+  valuesEl,
+  lat,
+  lon,
+  sample,
+  lang = DEFAULT_LANG
+) {
   const latStr = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}`;
   const lonStr = `${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
   coordsEl.textContent = `${latStr}, ${lonStr}`;
 
   if (!sample) {
-    valuesEl.innerHTML = '<div class="inspect-metric">Outside sampled grid</div>';
+    valuesEl.innerHTML = `<div class="inspect-metric">${t(lang, 'outsideGrid')}</div>`;
     return;
   }
 
@@ -529,18 +678,30 @@ export function renderPointInspection(coordsEl, valuesEl, lat, lon, sample) {
       ? `${sample.apparentTemp.toFixed(1)} °C`
       : '-- °C';
 
-  const condLabel = getWeatherConditionLabel(sample.weatherCode);
+  const condLabel = getWeatherConditionLabelLocalized(sample.weatherCode, lang);
   const condIcon = getWeatherIconSvg(sample.weatherCode, sample.isDay);
 
   const metrics = [
-    { label: 'Condition', val: `<span class="inspect-cond">${condIcon}<span>${condLabel}</span></span>` },
-    { label: 'Temperature', val: `${sample.temp.toFixed(1)} °C` },
-    { label: 'Feels like', val: feelsStr },
-    { label: 'Precipitation', val: `${sample.precip.toFixed(1)} mm/h` },
-    { label: 'Wind', val: `${Math.round(sample.windSpeed)} km/h · ${Math.round(sample.windDir)}°` },
-    { label: 'Clouds', val: `${Math.round(sample.cloud)} %` },
-    { label: 'Pressure', val: `${Math.round(sample.pressure)} hPa` },
-    { label: 'Snowfall', val: `${sample.snow.toFixed(1)} cm/h` },
+    {
+      label: getInspectLabel(lang, 'condition'),
+      val: `<span class="inspect-cond">${condIcon}<span>${condLabel}</span></span>`,
+    },
+    { label: getInspectLabel(lang, 'temperature'), val: `${sample.temp.toFixed(1)} °C` },
+    { label: getInspectLabel(lang, 'feelsLike'), val: feelsStr },
+    {
+      label: getInspectLabel(lang, 'precipitation'),
+      val: `${sample.precip.toFixed(1)} ${t(lang, 'precipUnitShort')}`,
+    },
+    {
+      label: getInspectLabel(lang, 'wind'),
+      val: `${Math.round(sample.windSpeed)} km/h · ${Math.round(sample.windDir)}°`,
+    },
+    { label: getInspectLabel(lang, 'clouds'), val: `${Math.round(sample.cloud)} %` },
+    { label: getInspectLabel(lang, 'pressure'), val: `${Math.round(sample.pressure)} hPa` },
+    {
+      label: getInspectLabel(lang, 'snowfall'),
+      val: `${sample.snow.toFixed(1)} ${t(lang, 'snowUnitShort')}`,
+    },
   ];
 
   valuesEl.innerHTML = metrics

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="sl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -41,7 +41,7 @@
   </head>
   <body>
     <div id="app" class="app-shell">
-      <div id="map" class="map-canvas" role="application" aria-label="Interactive weather map"></div>
+      <div id="map" class="map-canvas" role="application" aria-label="Interaktivni vremenski zemljevid"></div>
 
       <!-- Top Floating HUD: Unified non-overlapping grid layout -->
       <div class="hud-top-bar">
@@ -50,7 +50,7 @@
           <span class="brand-author">by m4dj</span>
         </div>
 
-        <div class="control-cluster" aria-label="Forecast controls">
+        <div class="control-cluster" id="control-cluster" aria-label="Nastavitve napovedi">
           <div class="dropdown-anchor">
             <button
               id="model-toggle"
@@ -59,7 +59,7 @@
               aria-haspopup="true"
               aria-expanded="false"
               aria-controls="model-menu"
-              title="Select weather forecast model"
+              title="Izberi vremenski model"
             >
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
@@ -72,10 +72,10 @@
               </svg>
             </button>
 
-            <div id="model-menu" class="popover-panel hidden" role="menu" aria-label="Weather forecast models">
+            <div id="model-menu" class="popover-panel hidden" role="menu" aria-label="Vremenski model">
               <div class="popover-header">
-                <span class="popover-title">Forecast model</span>
-                <span class="popover-subtitle" id="model-region-note">Verified for region</span>
+                <span class="popover-title" id="model-menu-title">Vremenski model</span>
+                <span class="popover-subtitle" id="model-region-note">Preverjeno za regijo</span>
               </div>
               <div id="model-options" class="model-options"></div>
             </div>
@@ -89,21 +89,21 @@
               aria-haspopup="true"
               aria-expanded="false"
               aria-controls="layers-menu"
-              title="Toggle weather layers"
+              title="Preklopi vremenske sloje"
             >
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <polygon points="12 2 2 7 12 12 22 7 12 2" />
                 <polyline points="2 12 12 17 22 12" />
                 <polyline points="2 17 12 22 22 17" />
               </svg>
-              <span class="btn-label">Layers</span>
+              <span id="layers-btn-label" class="btn-label">Sloji</span>
               <span id="layers-count" class="layers-count">1</span>
             </button>
 
-            <div id="layers-menu" class="popover-panel hidden" role="dialog" aria-label="Weather layers">
+            <div id="layers-menu" class="popover-panel hidden" role="dialog" aria-label="Vremenski sloji">
               <div class="popover-header">
-                <span class="popover-title">Weather layers</span>
-                <span class="popover-subtitle">Independent overlays</span>
+                <span class="popover-title" id="layers-menu-title">Vremenski sloji</span>
+                <span class="popover-subtitle" id="layers-menu-subtitle">Neodvisni sloji</span>
               </div>
               <div id="layers-list" class="layers-list"></div>
               <div id="palette-selector" class="palette-selector"></div>
@@ -119,35 +119,45 @@
               aria-haspopup="true"
               aria-expanded="false"
               aria-controls="map-style-menu"
-              title="Choose base map style"
+              title="Izberi slog podloge zemljevida"
             >
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
                 <line x1="8" y1="2" x2="8" y2="18" />
                 <line x1="16" y1="6" x2="16" y2="22" />
               </svg>
-              <span id="map-style-label" class="btn-label">Vivid Day</span>
+              <span id="map-style-label" class="btn-label">Živahen dan</span>
               <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </button>
 
-            <div id="map-style-menu" class="popover-panel hidden" role="menu" aria-label="Base map styles">
+            <div id="map-style-menu" class="popover-panel hidden" role="menu" aria-label="Slog zemljevida">
               <div class="popover-header">
-                <span class="popover-title">Map style</span>
-                <span class="popover-subtitle">Base cartography</span>
+                <span class="popover-title" id="map-style-menu-title">Slog zemljevida</span>
+                <span class="popover-subtitle" id="map-style-menu-subtitle">Osnovna kartografija</span>
               </div>
               <div id="map-style-options" class="model-options"></div>
             </div>
           </div>
+
+          <button
+            id="lang-toggle"
+            class="hud-btn hud-lang-btn"
+            type="button"
+            title="Preklopi jezik (SLO / EN)"
+            aria-label="Preklopi jezik (SLO / EN)"
+          >
+            <span id="lang-label">SLO</span>
+          </button>
         </div>
 
         <button
           id="pwa-install-btn"
           class="hud-btn hud-install-btn"
           type="button"
-          title="Install WEATHER APP on your device"
-          aria-label="Install app"
+          title="Namesti WEATHER APP na napravo"
+          aria-label="Namesti aplikacijo"
         >
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round" />
@@ -166,54 +176,66 @@
                 id="location-search"
                 class="search-input"
                 type="search"
-                placeholder="Search city, town, or pass..."
+                placeholder="Išči mesto, kraj ali prelaz..."
                 autocomplete="off"
                 spellcheck="false"
-                aria-label="Search geographical location"
+                aria-label="Išči geografsko lokacijo"
                 aria-autocomplete="list"
                 aria-controls="search-results"
                 aria-expanded="false"
               />
               <button
+                id="search-fav-btn"
+                class="icon-btn search-fav-btn"
+                type="button"
+                aria-label="Dodaj med priljubljene"
+                aria-pressed="false"
+                title="Dodaj med priljubljene"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2.6 14.9 8.5 21.4 9.4 16.7 14 17.8 20.5 12 17.4 6.2 20.5 7.3 14 2.6 9.4 9.1 8.5 12 2.6" />
+                </svg>
+              </button>
+              <button
                 id="search-clear"
                 class="icon-btn search-clear hidden"
                 type="button"
-                aria-label="Clear search"
-                title="Clear search"
+                aria-label="Počisti iskanje"
+                title="Počisti iskanje"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <ul id="search-results" class="search-results hidden" role="listbox" aria-label="Location suggestions"></ul>
+            <ul id="search-results" class="search-results hidden" role="listbox" aria-label="Predlogi lokacij"></ul>
           </div>
 
           <div class="area-meta-row">
-            <div id="area-minmax" class="area-minmax" title="Daily minimum and maximum temperature across all sample points currently visible on the map">
-              <span class="area-minmax-label" id="area-minmax-label">Area</span>
+            <div id="area-minmax" class="area-minmax" title="Dnevna najnižja in najvišja temperatura na vidnem območju">
+              <span class="area-minmax-label" id="area-minmax-label">Območje</span>
               <span class="meta-sep" aria-hidden="true">·</span>
               <span class="area-minmax-values" id="area-minmax-values">--° / --°</span>
             </div>
-            <div id="area-feels" class="area-minmax" title="Apparent (feels like) temperature at the center of the visible area for the selected hour">
-              <span class="area-minmax-label">Feels like</span>
+            <div id="area-feels" class="area-minmax" title="Občutek temperature v središču vidnega območja za izbrano uro">
+              <span class="area-minmax-label" id="area-feels-label">Občutek</span>
               <span class="meta-sep" aria-hidden="true">·</span>
               <span class="area-minmax-values" id="area-feels-value">--°C</span>
             </div>
             <div id="loading-indicator" class="loading-indicator hidden" role="status" aria-live="polite">
               <span class="loading-spinner" aria-hidden="true"></span>
-              <span>Updating grid</span>
+              <span id="loading-text">Posodabljanje</span>
             </div>
           </div>
         </div>
 
-        <div class="zoom-cluster" role="group" aria-label="Map navigation controls">
+        <div class="zoom-cluster" role="group" aria-label="Kontrole zemljevida">
           <button
             id="gps-locate"
             class="zoom-btn"
             type="button"
-            aria-label="Center map on current GPS location"
-            title="Current GPS location"
+            aria-label="Centriraj zemljevid na trenutno GPS lokacijo"
+            title="Trenutna GPS lokacija"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
@@ -221,12 +243,12 @@
               <circle cx="12" cy="12" r="7" />
             </svg>
           </button>
-          <button id="zoom-in" class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in">
+          <button id="zoom-in" class="zoom-btn" type="button" aria-label="Povečaj" title="Povečaj">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
-          <button id="zoom-out" class="zoom-btn" type="button" aria-label="Zoom out" title="Zoom out">
+          <button id="zoom-out" class="zoom-btn" type="button" aria-label="Pomanjšaj" title="Pomanjšaj">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M5 12h14" />
             </svg>
@@ -234,20 +256,23 @@
         </div>
       </div>
 
+      <!-- Subtle Toast Notice (e.g. max 5 favorites) -->
+      <div id="fav-toast" class="fav-toast hidden" role="status" aria-live="polite"></div>
+
       <!-- Active Legend Strip (compact, discreet, right above bottom-right or under layers) -->
       <div id="floating-legend" class="floating-legend" aria-live="polite"></div>
 
       <!-- Error Banner (only visible when API error occurs) -->
       <div id="error-banner" class="error-banner hidden" role="alert">
-        <span id="error-message">Unable to load weather forecast.</span>
-        <button id="error-retry" class="error-retry" type="button">Retry</button>
+        <span id="error-message">Napaka pri nalaganju vremenske napovedi.</span>
+        <button id="error-retry" class="error-retry" type="button">Poskusi znova</button>
       </div>
 
       <!-- Point Inspection Readout (appears on map click/tap) -->
       <div id="point-inspect" class="point-inspect hidden" role="status" aria-live="polite">
         <div class="inspect-header">
           <span id="inspect-coords" class="inspect-coords">45.96°N, 13.65°E</span>
-          <button id="inspect-close" class="icon-btn inspect-close" type="button" aria-label="Close coordinate readout">
+          <button id="inspect-close" class="icon-btn inspect-close" type="button" aria-label="Zapri pregled točke">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
@@ -259,36 +284,36 @@
       <!-- Install Guide Modal -->
       <div id="ios-install-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
         <div class="ios-modal-card">
-          <h3 id="ios-install-title" class="ios-modal-title">Install WEATHER APP</h3>
+          <h3 id="ios-install-title" class="ios-modal-title">Namesti WEATHER APP</h3>
           <p id="ios-install-text" class="ios-modal-text">
-            1. Open the app in your browser (or tap browser menu <strong>⋮</strong> / <strong>Share</strong>).<br />
-            2. Choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
+            1. Odpri aplikacijo neposredno v brskalniku (ali tapni meni <strong>⋮</strong> / <strong>Deli</strong>).<br />
+            2. Izberi <strong>Namesti aplikacijo</strong> ali <strong>Dodaj na začetni zaslon</strong>.
           </p>
-          <button id="ios-install-close" class="ios-modal-close" type="button">Close</button>
+          <button id="ios-install-close" class="ios-modal-close" type="button">Zapri</button>
         </div>
       </div>
 
       <!-- Bottom: Forecast Timeline & Day Selector -->
-      <section class="timeline-dock" aria-label="Forecast timeline">
+      <section class="timeline-dock" aria-label="Časovnica napovedi">
         <div class="timeline-top-row">
-          <div id="day-tabs" class="day-tabs" role="tablist" aria-label="Forecast day selection"></div>
+          <div id="day-tabs" class="day-tabs" role="tablist" aria-label="Izbira dneva napovedi"></div>
           <div class="timeline-readout">
             <span id="forecast-datetime" class="forecast-datetime">--</span>
-            <button id="speed-toggle" class="speed-btn" type="button" title="Cycle playback speed" aria-label="Playback speed">
+            <button id="speed-toggle" class="speed-btn" type="button" title="Hitrost predvajanja" aria-label="Hitrost predvajanja">
               1×
             </button>
           </div>
         </div>
 
-        <div id="hourly-weather-strip" class="timeline-hourly-strip" role="listbox" aria-label="Hourly weather forecast for visible area"></div>
+        <div id="hourly-weather-strip" class="timeline-hourly-strip" role="listbox" aria-label="Urna vremenska napoved za vidno območje"></div>
 
         <div class="timeline-scrubber-row">
           <button
             id="play-pause-btn"
             class="play-btn"
             type="button"
-            aria-label="Play forecast animation"
-            title="Play / Pause forecast"
+            aria-label="Predvajaj animacijo napovedi"
+            title="Predvajaj / Pavza"
           >
             <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="7 4 20 12 7 20 7 4" />
@@ -308,7 +333,7 @@
               max="23"
               step="1"
               value="12"
-              aria-label="Forecast hour"
+              aria-label="Ura napovedi"
             />
             <div class="slider-ticks" aria-hidden="true">
               <span>00:00</span>
@@ -322,10 +347,10 @@
       </section>
 
       <!-- Bottom-left attribution & source info (desktop) -->
-      <footer class="map-attribution-bar" aria-label="Data sources and attribution">
-        <span id="source-model-info">Data: Open-Meteo</span>
+      <footer class="map-attribution-bar" aria-label="Viri podatkov">
+        <span id="source-model-info">Podatki: Open-Meteo</span>
         <span aria-hidden="true">·</span>
-        <span id="source-map-info">Map: © Esri · OpenStreetMap</span>
+        <span id="source-map-info">Zemljevid: © Esri · OpenStreetMap</span>
       </footer>
     </div>
 

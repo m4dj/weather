@@ -82,14 +82,14 @@ function pruneCacheIfNeeded() {
 /**
  * Search cities, towns, and geographical places via Open-Meteo Geocoding API.
  */
-export async function searchLocations(query, signal) {
+export async function searchLocations(query, signal, lang = 'sl') {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
   const url = new URL(GEOCODING_BASE);
   url.searchParams.set('name', trimmed);
   url.searchParams.set('count', '6');
-  url.searchParams.set('language', 'en');
+  url.searchParams.set('language', lang === 'en' ? 'en' : 'sl');
   url.searchParams.set('format', 'json');
 
   const response = await fetch(url.toString(), { signal });
