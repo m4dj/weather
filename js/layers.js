@@ -162,31 +162,31 @@ export function getWeatherConditionLabel(code) {
 }
 
 export function getWeatherIconSvg(code, isDay = true) {
-  // Compact 14x14 crisp vector weather icons
+  // Vibrant, high-contrast vector weather icons readable on both light and dark maps
   if (code === 0) {
     return isDay
-      ? `<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#fbbf24"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>`
-      : `<svg viewBox="0 0 24 24" fill="#cbd5e1" stroke="#cbd5e1" stroke-width="1.6"><path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>`;
+      ? `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.6" fill="#facc15" stroke="#d97706" stroke-width="1.4"/><path d="M12 2.2v2.4M12 19.4v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.2 12h2.4M19.4 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7" stroke="#ea580c" stroke-width="2.1" stroke-linecap="round"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none"><path d="M19.8 14.8A8.5 8.5 0 0 1 9.2 4.2a8.5 8.5 0 1 0 10.6 10.6z" fill="#fbbf24" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/><circle cx="17.5" cy="6.5" r="1.3" fill="#38bdf8"/></svg>`;
   }
   if (code === 1 || code === 2) {
     return isDay
-      ? `<svg viewBox="0 0 24 24" fill="none"><circle cx="15.5" cy="8.5" r="3.8" fill="#fbbf24"/><path d="M7.5 18h9.5a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.32-1.15A3.6 3.6 0 0 0 7.5 18z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/></svg>`
-      : `<svg viewBox="0 0 24 24" fill="none"><path d="M18.5 11.5a4.2 4.2 0 0 1-5-5 4.2 4.2 0 1 0 5 5z" fill="#cbd5e1"/><path d="M6.5 18.5h9a3.2 3.2 0 0 0 .35-6.38 4.5 4.5 0 0 0-8.7-1.05A3.3 3.3 0 0 0 6.5 18.5z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/></svg>`;
+      ? `<svg viewBox="0 0 24 24" fill="none"><circle cx="15.8" cy="8.2" r="4" fill="#facc15" stroke="#ea580c" stroke-width="1.3"/><path d="M6.8 18.5h10a3.4 3.4 0 0 0 .35-6.78 4.6 4.6 0 0 0-8.9-1.1A3.4 3.4 0 0 0 6.8 18.5z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none"><path d="M18.6 11.4a4.2 4.2 0 0 1-5-5 4.2 4.2 0 1 0 5 5z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M6.5 18.5h9.5a3.2 3.2 0 0 0 .35-6.38 4.4 4.4 0 0 0-8.55-1.02A3.2 3.2 0 0 0 6.5 18.5z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
   }
   if (code === 45 || code === 48) {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M6 13.5h12M4 18h14"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 8.5h17" stroke="#0284c7"/><path d="M5.5 13h13" stroke="#0ea5e9"/><path d="M4 17.5h15" stroke="#334155"/></svg>`;
   }
   if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14.5z" fill="#cbd5e1"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.8a3.3 3.3 0 0 0 .35-6.58 4.6 4.6 0 0 0-8.95-1.08A3.4 3.4 0 0 0 6.5 14.5z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 17.5l-1.2 3.2M12.5 17.5l-1.2 3.2M16.5 17.5l-1.2 3.2" stroke="#0284c7" stroke-width="2.3" stroke-linecap="round"/></svg>`;
   }
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14.5z" fill="#e2e8f0"/><circle cx="8.5" cy="18.5" r="1.3" fill="#bae6fd"/><circle cx="12.5" cy="19.5" r="1.3" fill="#bae6fd"/><circle cx="16.5" cy="18.5" r="1.3" fill="#bae6fd"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h10.8a3.3 3.3 0 0 0 .35-6.58 4.6 4.6 0 0 0-8.95-1.08A3.4 3.4 0 0 0 6.5 14.5z" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.5" cy="18.6" r="1.5" fill="#38bdf8" stroke="#0369a1" stroke-width="0.9"/><circle cx="12.5" cy="19.6" r="1.5" fill="#38bdf8" stroke="#0369a1" stroke-width="0.9"/><circle cx="16.5" cy="18.6" r="1.5" fill="#38bdf8" stroke="#0369a1" stroke-width="0.9"/></svg>`;
   }
   if (code >= 95) {
-    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14h10.5a3.4 3.4 0 0 0 .4-6.78 4.7 4.7 0 0 0-9.1-1.1A3.5 3.5 0 0 0 6.5 14z" fill="#94a3b8"/><path d="M13 14l-2.5 4h3L11.5 22" stroke="#fbbf24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 14h10.8a3.3 3.3 0 0 0 .35-6.58 4.6 4.6 0 0 0-8.95-1.08A3.4 3.4 0 0 0 6.5 14z" fill="#64748b" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 13.5l-2.6 4.2h2.9L11.3 22" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 13.5l-2.6 4.2h2.9L11.3 22" stroke="#fde047" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
-  // Overcast / default cloud (code 3 or fallback)
-  return `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 17h11a3.6 3.6 0 0 0 .42-7.18 5 5 0 0 0-9.68-1.18A3.7 3.7 0 0 0 6.5 17z" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/></svg>`;
+  // Overcast / default dual-tone cloud (code 3 or fallback)
+  return `<svg viewBox="0 0 24 24" fill="none"><path d="M9.5 14.5h8.2a2.7 2.7 0 0 0 .3-5.38 3.8 3.8 0 0 0-7.4-.9 2.8 2.8 0 0 0-1.1 6.28z" fill="#60a5fa" stroke="#1e40af" stroke-width="1.3"/><path d="M6.2 17.5h10.8a3.3 3.3 0 0 0 .35-6.58 4.6 4.6 0 0 0-8.95-1.08A3.4 3.4 0 0 0 6.2 17.5z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
 const PRECIP_STOPS = [
