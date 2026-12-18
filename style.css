@@ -1163,9 +1163,12 @@ body.map-light .wind-speed-text {
 .day-tabs {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  padding: 2px 1px;
 }
 
 .day-tabs::-webkit-scrollbar {
@@ -1175,7 +1178,7 @@ body.map-light .wind-speed-text {
 .day-tab {
   padding: 3px 8px;
   background: transparent;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-family: var(--font-sans);
@@ -1185,7 +1188,7 @@ body.map-light .wind-speed-text {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .day-tab:hover {
@@ -1194,9 +1197,11 @@ body.map-light .wind-speed-text {
 }
 
 .day-tab.active {
-  color: var(--text-primary);
-  background: var(--accent-dim);
-  border-color: rgba(56, 189, 248, 0.35);
+  color: #f8fafc;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 0 8px rgba(56, 189, 248, 0.28);
 }
 
 .timeline-readout {
@@ -1578,7 +1583,11 @@ body.map-light .map-attribution-bar {
   }
 
   .forecast-datetime {
-    font-size: 10.5px;
+    font-size: 11px;
+  }
+
+  .forecast-date {
+    display: none;
   }
 
   .play-btn {
@@ -1608,6 +1617,13 @@ body.map-light .map-attribution-bar {
   .point-inspect {
     bottom: 130px;
     left: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .day-tab {
+    padding: 2px 5px;
+    font-size: 10px;
   }
 }
 

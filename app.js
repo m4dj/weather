@@ -20,7 +20,7 @@ import {
 } from './js/grid.js';
 import { LAYER_DEFINITIONS, WeatherLayersController } from './js/layers.js';
 import {
-  formatHourDisplay,
+  formatHourParts,
   getDayLabels,
   getMapStyleMeta,
   renderDayTabs,
@@ -208,10 +208,21 @@ function syncTimelineUI() {
   const isoStr = state.gridData?.times?.[discreteIdx];
   const dayDateStr = isoStr ? isoStr.slice(0, 10) : null;
 
-  dom.forecastDatetime.textContent = formatHourDisplay(
+  const { dateLabel, timeLabel } = formatHourParts(
     dayDateStr,
     state.hourInDay
   );
+  dom.forecastDatetime.textContent = '';
+  if (dateLabel) {
+    const dateSpan = document.createElement('span');
+    dateSpan.className = 'forecast-date';
+    dateSpan.textContent = `${dateLabel} · `;
+    dom.forecastDatetime.appendChild(dateSpan);
+  }
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'forecast-time';
+  timeSpan.textContent = timeLabel;
+  dom.forecastDatetime.appendChild(timeSpan);
   dom.hourSlider.value = String(Math.floor(state.hourInDay));
   dom.speedToggle.textContent = PLAY_SPEEDS[state.speedIndex].label;
 

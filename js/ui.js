@@ -10,24 +10,30 @@ import {
   getWeatherIconSvg,
 } from './layers.js';
 
-export function formatHourDisplay(dayDateStr, hourFloat) {
+export function formatHourParts(dayDateStr, hourFloat) {
   const wholeHour = Math.floor(hourFloat) % 24;
   const mins = Math.floor((hourFloat - Math.floor(hourFloat)) * 60);
   const hh = String(wholeHour).padStart(2, '0');
   const mm = String(Math.floor(mins / 15) * 15).padStart(2, '0');
+  const timeLabel = `${hh}:${mm}`;
 
-  if (!dayDateStr) return `${hh}:${mm}`;
+  if (!dayDateStr) return { dateLabel: '', timeLabel };
 
   const [y, m, d] = dayDateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  const formattedDate = new Intl.DateTimeFormat('en-US', {
+  const dateLabel = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(dt);
 
-  return `${formattedDate} · ${hh}:${mm}`;
+  return { dateLabel, timeLabel };
+}
+
+export function formatHourDisplay(dayDateStr, hourFloat) {
+  const { dateLabel, timeLabel } = formatHourParts(dayDateStr, hourFloat);
+  return dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;
 }
 
 export function getDayLabels(times) {
@@ -58,12 +64,42 @@ export function renderDayTabs(container, times, activeDayIndex, onSelectDay) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.role = 'tab';
+    btn.dataset.dayIndex = String(idx);
     btn.className = `day-tab${idx === activeDayIndex ? ' active' : ''}`;
     btn.setAttribute('aria-selected', idx === activeDayIndex ? 'true' : 'false');
     btn.textContent = label;
     btn.addEventListener('click', () => onSelectDay(idx));
     container.appendChild(btn);
   });
+
+  // Auto-scroll so selecting a day (especially the penultimate day) also keeps the next day visible
+  requestAnimationFrame(() => {
+    scrollDayTabIntoView(container, activeDayIndex);
+  });
+}
+
+function scrollDayTabIntoView(container, activeDayIndex) {
+  if (!container || container.scrollWidth <= container.clientWidth) return;
+  const tabs = container.querySelectorAll('.day-tab');
+  const activeTab = tabs[activeDayIndex];
+  if (!activeTab) return;
+
+  // Include the next tab (e.g. reveal Day +3 completely when Day +2 is clicked)
+  const targetRightTab = tabs[activeDayIndex + 1] || activeTab;
+  const viewLeft = container.scrollLeft;
+  const viewRight = viewLeft + container.clientWidth;
+
+  const neededRight = targetRightTab.offsetLeft + targetRightTab.offsetWidth + 4;
+  const neededLeft = Math.max(0, activeTab.offsetLeft - 4);
+
+  if (neededRight > viewRight) {
+    container.scrollTo({
+      left: Math.min(neededLeft, neededRight - container.clientWidth),
+      behavior: 'smooth',
+    });
+  } else if (neededLeft < viewLeft) {
+    container.scrollTo({ left: neededLeft, behavior: 'smooth' });
+  }
 }
 
 export function renderHourlyWeatherStrip(
