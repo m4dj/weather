@@ -131,7 +131,7 @@
 
         <button
           id="pwa-install-btn"
-          class="hud-btn hud-install-btn hidden"
+          class="hud-btn hud-install-btn"
           type="button"
           title="Install WEATHER APP on your device"
           aria-label="Install app"
@@ -178,7 +178,7 @@
 
           <div class="area-meta-row">
             <div id="area-minmax" class="area-minmax" title="Daily minimum and maximum temperature across all sample points currently visible on the map">
-              <span class="area-minmax-label" id="area-minmax-label">Visible area</span>
+              <span class="area-minmax-label" id="area-minmax-label">Area</span>
               <span class="meta-sep" aria-hidden="true">·</span>
               <span class="area-minmax-values" id="area-minmax-values">--° / --°</span>
             </div>
@@ -243,13 +243,13 @@
         <div id="inspect-values" class="inspect-values"></div>
       </div>
 
-      <!-- iOS Install Guide Modal -->
+      <!-- Install Guide Modal -->
       <div id="ios-install-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
         <div class="ios-modal-card">
           <h3 id="ios-install-title" class="ios-modal-title">Install WEATHER APP</h3>
-          <p class="ios-modal-text">
-            1. Tap the <strong>Share</strong> icon in Safari.<br />
-            2. Scroll down and tap <strong>Add to Home Screen</strong>.
+          <p id="ios-install-text" class="ios-modal-text">
+            1. Open the app in your browser (or tap browser menu <strong>⋮</strong> / <strong>Share</strong>).<br />
+            2. Choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
           </p>
           <button id="ios-install-close" class="ios-modal-close" type="button">Close</button>
         </div>

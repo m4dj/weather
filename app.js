@@ -869,11 +869,12 @@ const isStandalone =
   window.matchMedia('(display-mode: standalone)').matches ||
   window.navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+const iosInstallText = document.getElementById('ios-install-text');
 
-if (!isStandalone) {
-  if (isIOS && dom.pwaInstallBtn) {
-    dom.pwaInstallBtn.classList.remove('hidden');
-  }
+if (isStandalone) {
+  dom.pwaInstallBtn?.classList.add('hidden');
+} else {
+  dom.pwaInstallBtn?.classList.remove('hidden');
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -896,7 +897,12 @@ dom.pwaInstallBtn?.addEventListener('click', async () => {
       deferredInstallPrompt = null;
       dom.pwaInstallBtn.classList.add('hidden');
     }
-  } else if (isIOS) {
+  } else {
+    if (iosInstallText) {
+      iosInstallText.innerHTML = isIOS
+        ? '1. Tap the <strong>Share</strong> icon in Safari.<br />2. Scroll down and tap <strong>Add to Home Screen</strong>.'
+        : '1. Open this app directly in Chrome/Edge (outside preview).<br />2. Tap browser menu (<strong>⋮</strong>) → <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+    }
     dom.iosInstallModal?.classList.remove('hidden');
   }
 });

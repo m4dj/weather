@@ -365,7 +365,10 @@ export function updateAreaMinMaxDisplay(
   minMax,
   dayLabel
 ) {
-  labelEl.textContent = `Visible area · ${dayLabel}`;
+  labelEl.textContent = 'Area';
+  if (labelEl.parentElement && dayLabel) {
+    labelEl.parentElement.title = `Visible area (${dayLabel}) daily minimum and maximum temperature`;
+  }
   if (minMax.min === null || minMax.max === null) {
     valuesEl.textContent = '--° / --°';
     return;
