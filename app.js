@@ -421,6 +421,17 @@ function syncTimelineUI() {
   );
 }
 
+function syncTimelineDockOffset() {
+  if (!dom.timelineDock) return;
+  const rect = dom.timelineDock.getBoundingClientRect();
+  if (rect.height <= 0) return;
+  const offset = Math.ceil(window.innerHeight - rect.top);
+  document.documentElement.style.setProperty(
+    '--timeline-dock-offset',
+    `${offset}px`
+  );
+}
+
 function updateCenterHourlyUI() {
   const center = map.getCenter();
   const items = computeCenterHourlyStrip(
@@ -436,6 +447,7 @@ function updateCenterHourlyUI() {
     handleSelectHour,
     state.lang
   );
+  syncTimelineDockOffset();
 }
 
 function updateAreaMinMaxUI() {
@@ -1073,7 +1085,15 @@ function applyTimelineExpanded(expanded) {
       state.timelineExpanded ? 'true' : 'false'
     );
   }
+  syncTimelineDockOffset();
+  requestAnimationFrame(syncTimelineDockOffset);
 }
+
+if (dom.timelineDock && typeof ResizeObserver !== 'undefined') {
+  const dockObserver = new ResizeObserver(syncTimelineDockOffset);
+  dockObserver.observe(dom.timelineDock);
+}
+window.addEventListener('resize', syncTimelineDockOffset);
 
 dom.speedToggle.addEventListener('click', () => {
   state.speedIndex = (state.speedIndex + 1) % PLAY_SPEEDS.length;

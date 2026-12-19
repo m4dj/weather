@@ -1109,8 +1109,8 @@ body.map-light .wind-speed-text {
 .point-inspect {
   position: absolute;
   left: 16px;
-  bottom: 120px;
-  z-index: 480;
+  bottom: calc(var(--timeline-dock-offset, 120px) + 10px);
+  z-index: 520;
   width: 230px;
   padding: 10px 12px;
   background: var(--hud-surface-strong);
@@ -1660,14 +1660,6 @@ body.map-light .wind-speed-text {
   margin-top: 3px;
 }
 
-body.timeline-expanded .floating-legend {
-  bottom: 204px;
-}
-
-body.timeline-expanded .point-inspect {
-  bottom: 204px;
-}
-
 .timeline-scrubber-row {
   display: flex;
   align-items: center;
@@ -1784,18 +1776,18 @@ body.map-light .map-attribution-bar {
 /* Responsive Adjustments */
 @media (max-width: 960px) {
   .map-attribution-bar {
-    bottom: 132px;
+    bottom: calc(var(--timeline-dock-offset, 120px) + 6px);
     left: 12px;
     font-size: 10px;
   }
 
   .floating-legend {
-    bottom: 132px;
+    bottom: calc(var(--timeline-dock-offset, 120px) + 8px);
     right: 12px;
   }
 
   .point-inspect {
-    bottom: 148px;
+    bottom: calc(var(--timeline-dock-offset, 120px) + 24px);
     left: 12px;
   }
 }
@@ -1980,13 +1972,13 @@ body.map-light .map-attribution-bar {
   }
 
   .map-attribution-bar {
-    bottom: 112px;
+    bottom: calc(var(--timeline-dock-offset, 114px) + 6px);
     left: 10px;
     font-size: 9.5px;
   }
 
   .point-inspect {
-    bottom: 130px;
+    bottom: calc(var(--timeline-dock-offset, 114px) + 22px);
     left: 10px;
   }
 
@@ -2012,14 +2004,6 @@ body.map-light .map-attribution-bar {
 
   .timeline-dock.is-expanded .hour-chip-temp {
     font-size: 14.5px;
-  }
-
-  body.timeline-expanded .map-attribution-bar {
-    bottom: 190px;
-  }
-
-  body.timeline-expanded .point-inspect {
-    bottom: 206px;
   }
 }
 
