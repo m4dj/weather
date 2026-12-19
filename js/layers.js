@@ -70,10 +70,10 @@ export const LAYER_DEFINITIONS = [
     id: 'precipitation',
     name: 'Precipitation',
     unit: 'mm/h',
-    swatch: 'linear-gradient(90deg, #38bdf8, #2563eb, #7c3aed)',
+    swatch: 'linear-gradient(90deg, #0284c7 0%, #1d4ed8 26%, #6d28d9 56%, #db2777 80%, #dc2626 100%)',
     legendMin: '0.1',
-    legendMid: '3.0',
-    legendMax: '12+ mm',
+    legendMid: '2.5',
+    legendMax: '10+ mm',
     defaultEnabled: false,
   },
   {
@@ -190,10 +190,27 @@ export function getWeatherIconSvg(code, isDay = true) {
 }
 
 const PRECIP_STOPS = [
-  [0.05, [56, 189, 248]],
-  [1.0, [37, 99, 235]],
-  [4.0, [99, 102, 241]],
-  [12.0, [168, 85, 247]],
+  [0.05, [2, 132, 199]],   // vivid sky blue (light rain)
+  [0.6, [29, 78, 216]],    // deep cobalt (steady light)
+  [2.0, [109, 40, 217]],   // intense violet (moderate)
+  [5.0, [219, 39, 119]],   // magenta (heavy)
+  [10.0, [220, 38, 38]],   // crimson red (downpour)
+];
+
+const PRECIP_STREAK_LIGHT_MAP = [
+  [0.05, [3, 105, 161]],
+  [0.6, [30, 64, 175]],
+  [2.0, [91, 33, 182]],
+  [5.0, [190, 24, 93]],
+  [10.0, [185, 28, 28]],
+];
+
+const PRECIP_STREAK_DARK_MAP = [
+  [0.05, [125, 211, 252]],
+  [0.6, [96, 165, 250]],
+  [2.0, [192, 132, 252]],
+  [5.0, [244, 114, 182]],
+  [10.0, [252, 165, 165]],
 ];
 
 const WIND_STOPS = [
@@ -221,11 +238,17 @@ export class WeatherLayersController {
     this.canvas.className = 'weather-canvas-layer';
     this.ctx = this.canvas.getContext('2d');
 
+    // Dedicated overlay canvas for animated rain/snow direction & intensity streaks
+    this.animCanvas = document.createElement('canvas');
+    this.animCanvas.className = 'weather-canvas-layer weather-anim-layer';
+    this.animCtx = this.animCanvas.getContext('2d');
+
     this.offscreen = document.createElement('canvas');
     this.offCtx = this.offscreen.getContext('2d');
 
     const overlayPane = this.map.getPanes().overlayPane;
     overlayPane.appendChild(this.canvas);
+    overlayPane.appendChild(this.animCanvas);
 
     // Marker groups for temperature & wind labels
     this.tempLayerGroup = L.layerGroup().addTo(this.map);
@@ -234,6 +257,15 @@ export class WeatherLayersController {
     // Cached marker pool keyed by grid index
     this.tempMarkers = new Map();
     this.windMarkers = new Map();
+
+    // Animation state (runs only while precip/snow layer is active with wet points)
+    this.animRafId = null;
+    this.animLastTime = 0;
+    this.particles = [];
+    this.wetPoints = [];
+    this.prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     // Bind Leaflet view events
     this.onReset = () => this.render();
@@ -260,9 +292,14 @@ export class WeatherLayersController {
     const size = this.map.getSize();
     const topLeft = this.map.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setPosition(this.canvas, topLeft);
+    L.DomUtil.setPosition(this.animCanvas, topLeft);
     if (this.canvas.width !== size.x || this.canvas.height !== size.y) {
       this.canvas.width = size.x;
       this.canvas.height = size.y;
+    }
+    if (this.animCanvas.width !== size.x || this.animCanvas.height !== size.y) {
+      this.animCanvas.width = size.x;
+      this.animCanvas.height = size.y;
     }
   }
 
@@ -275,6 +312,7 @@ export class WeatherLayersController {
 
     if (!this.snapshot || !this.snapshot.values?.length) {
       this.clearMarkers();
+      this.stopPrecipAnimation();
       return;
     }
 
@@ -295,6 +333,246 @@ export class WeatherLayersController {
     } else {
       this.clearGroup(this.windLayerGroup, this.windMarkers);
     }
+
+    this.syncPrecipAnimation();
+  }
+
+  syncPrecipAnimation() {
+    const wantPrecip = this.activeLayers.has('precipitation');
+    const wantSnow = this.activeLayers.has('snowfall');
+    if ((!wantPrecip && !wantSnow) || this.prefersReducedMotion || !this.snapshot) {
+      this.stopPrecipAnimation();
+      return;
+    }
+
+    // Collect wet grid points to bias particle spawns where precipitation actually exists
+    const wet = [];
+    for (const pt of this.snapshot.values) {
+      const p = wantPrecip && Number.isFinite(pt.precip) ? pt.precip : 0;
+      const s = wantSnow && Number.isFinite(pt.snow) ? pt.snow : 0;
+      if (p >= 0.08 || s >= 0.06) {
+        wet.push(pt);
+      }
+    }
+
+    this.wetPoints = wet;
+    if (wet.length === 0) {
+      this.stopPrecipAnimation();
+      return;
+    }
+
+    const targetCount = Math.min(240, Math.max(90, Math.round((this.animCanvas.width * this.animCanvas.height) / 5200)));
+    if (this.particles.length !== targetCount) {
+      this.particles = Array.from({ length: targetCount }, () => this.spawnWetParticle(true));
+    }
+
+    if (!this.animRafId) {
+      this.animLastTime = performance.now();
+      this.animRafId = requestAnimationFrame((now) => this.tickPrecipAnimation(now));
+    }
+  }
+
+  stopPrecipAnimation() {
+    if (this.animRafId) {
+      cancelAnimationFrame(this.animRafId);
+      this.animRafId = null;
+    }
+    this.wetPoints = [];
+    if (this.animCtx) {
+      this.animCtx.clearRect(0, 0, this.animCanvas.width, this.animCanvas.height);
+    }
+  }
+
+  spawnWetParticle(randomAge = false) {
+    const wet = this.wetPoints;
+    const width = Math.max(1, this.animCanvas.width);
+    const height = Math.max(1, this.animCanvas.height);
+    const maxLife = 0.65 + Math.random() * 0.75;
+
+    if (!wet || wet.length === 0) {
+      return { x: Math.random() * width, y: Math.random() * height, life: 0, maxLife, phase: Math.random() * Math.PI * 2 };
+    }
+
+    const anchor = wet[Math.floor(Math.random() * wet.length)];
+    const ptXY = this.map.latLngToContainerPoint([anchor.lat, anchor.lon]);
+    // Spread across roughly one grid cell around the wet point
+    const cellSpread = Math.min(180, Math.max(48, Math.min(width, height) / 4.2));
+    return {
+      x: ptXY.x + (Math.random() - 0.5) * cellSpread,
+      y: ptXY.y + (Math.random() - 0.5) * cellSpread,
+      life: randomAge ? Math.random() * maxLife : 0,
+      maxLife,
+      phase: Math.random() * Math.PI * 2,
+    };
+  }
+
+  samplePrecipFieldAtScreen(sx, sy) {
+    const snap = this.snapshot;
+    if (!snap) return null;
+    const { rows, cols, minLat, maxLat, minLon, maxLon, values } = snap;
+    const latlng = this.map.containerPointToLatLng([sx, sy]);
+    const u = (latlng.lng - minLon) / Math.max(1e-6, maxLon - minLon);
+    const v = (latlng.lat - minLat) / Math.max(1e-6, maxLat - minLat);
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+
+    const fx = u * (cols - 1);
+    const fy = v * (rows - 1);
+    const c0 = Math.floor(fx);
+    const r0 = Math.floor(fy);
+    const c1 = Math.min(cols - 1, c0 + 1);
+    const r1 = Math.min(rows - 1, r0 + 1);
+    const tx = fx - c0;
+    const ty = fy - r0;
+
+    const p00 = values[r0 * cols + c0];
+    const p10 = values[r0 * cols + c1];
+    const p01 = values[r1 * cols + c0];
+    const p11 = values[r1 * cols + c1];
+
+    const w00 = (1 - tx) * (1 - ty);
+    const w10 = tx * (1 - ty);
+    const w01 = (1 - tx) * ty;
+    const w11 = tx * ty;
+
+    const precip =
+      p00.precip * w00 + p10.precip * w10 + p01.precip * w01 + p11.precip * w11;
+    const snow =
+      p00.snow * w00 + p10.snow * w10 + p01.snow * w01 + p11.snow * w11;
+    const windSpeed =
+      p00.windSpeed * w00 + p10.windSpeed * w10 + p01.windSpeed * w01 + p11.windSpeed * w11;
+
+    // Vector interpolation for wind direction
+    const toRad = Math.PI / 180;
+    const wx =
+      Math.cos(p00.windDir * toRad) * w00 +
+      Math.cos(p10.windDir * toRad) * w10 +
+      Math.cos(p01.windDir * toRad) * w01 +
+      Math.cos(p11.windDir * toRad) * w11;
+    const wy =
+      Math.sin(p00.windDir * toRad) * w00 +
+      Math.sin(p10.windDir * toRad) * w10 +
+      Math.sin(p01.windDir * toRad) * w01 +
+      Math.sin(p11.windDir * toRad) * w11;
+    const windDir = (Math.atan2(wy, wx) * 180) / Math.PI;
+
+    return { precip, snow, windSpeed, windDir };
+  }
+
+  tickPrecipAnimation(now) {
+    const wantPrecip = this.activeLayers.has('precipitation');
+    const wantSnow = this.activeLayers.has('snowfall');
+    if ((!wantPrecip && !wantSnow) || this.wetPoints.length === 0 || !this.snapshot) {
+      this.stopPrecipAnimation();
+      return;
+    }
+
+    const dt = Math.min(0.05, Math.max(0.008, (now - this.animLastTime) / 1000));
+    this.animLastTime = now;
+
+    const ctx = this.animCtx;
+    const width = this.animCanvas.width;
+    const height = this.animCanvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const isLightMap = document.body.classList.contains('map-light');
+    const streakStops = isLightMap ? PRECIP_STREAK_LIGHT_MAP : PRECIP_STREAK_DARK_MAP;
+    const timeSec = now * 0.001;
+
+    ctx.lineCap = 'round';
+
+    for (let i = 0; i < this.particles.length; i++) {
+      let p = this.particles[i];
+      p.life += dt;
+
+      if (p.life >= p.maxLife || p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30) {
+        this.particles[i] = this.spawnWetParticle(false);
+        p = this.particles[i];
+      }
+
+      const sample = this.samplePrecipFieldAtScreen(p.x, p.y);
+      if (!sample) {
+        this.particles[i] = this.spawnWetParticle(false);
+        continue;
+      }
+
+      const rainAmt = wantPrecip && Number.isFinite(sample.precip) ? sample.precip : 0;
+      const snowAmt = wantSnow && Number.isFinite(sample.snow) ? sample.snow : 0;
+      const isSnowing = snowAmt >= 0.06 && (!wantPrecip || sample.snow >= sample.precip * 0.45);
+
+      if (rainAmt < 0.08 && snowAmt < 0.06) {
+        this.particles[i] = this.spawnWetParticle(false);
+        continue;
+      }
+
+      // Meteorological windDir is where wind blows FROM -> rain drifts toward windDir + 180°
+      const windKmh = Number.isFinite(sample.windSpeed) ? sample.windSpeed : 0;
+      let moveX;
+      let moveY;
+      if (windKmh >= 4) {
+        const moveRad = ((sample.windDir + 180) * Math.PI) / 180;
+        moveX = Math.sin(moveRad);
+        moveY = -Math.cos(moveRad);
+      } else {
+        // Gentle downward-right drift when air is nearly calm
+        moveX = 0.28;
+        moveY = 0.96;
+      }
+
+      const fade = Math.sin(Math.min(1, p.life / p.maxLife) * Math.PI);
+
+      if (isSnowing) {
+        const speed = 22 + Math.min(85, windKmh * 1.45);
+        const sway = Math.sin(timeSec * 2.4 + p.phase) * 14 * dt;
+        p.x += moveX * speed * dt + sway;
+        p.y += moveY * speed * dt + 10 * dt;
+
+        const radius = 1.6 + Math.min(2.4, snowAmt * 1.1);
+        ctx.fillStyle = isLightMap
+          ? `rgba(14, 116, 144, ${(fade * 0.78).toFixed(2)})`
+          : `rgba(240, 249, 255, ${(fade * 0.9).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const intensity = Math.min(1, rainAmt / 8);
+        const speed = 48 + Math.min(130, windKmh * 2.1) + intensity * 65;
+        const streakLen = 8 + intensity * 15 + Math.min(8, windKmh * 0.14);
+
+        p.x += moveX * speed * dt;
+        p.y += moveY * speed * dt;
+
+        const tailX = p.x - moveX * streakLen;
+        const tailY = p.y - moveY * streakLen;
+        const [r, g, b] = interpolateColorStops(rainAmt, streakStops);
+        const alpha = (isLightMap ? 0.52 + intensity * 0.44 : 0.48 + intensity * 0.46) * fade;
+        const lineWidth = 1.25 + intensity * 1.25;
+
+        // Subtle contrasting backdrop stroke on bright Vivid/OSM maps
+        if (isLightMap) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.55).toFixed(2)})`;
+          ctx.lineWidth = lineWidth + 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        // Bright droplet head makes movement direction unmistakably readable
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, alpha * 1.15).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 0.85 + intensity * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    this.animRafId = requestAnimationFrame((t) => this.tickPrecipAnimation(t));
   }
 
   clearMarkers() {
@@ -438,7 +716,7 @@ export class WeatherLayersController {
           }
         }
 
-        // Layer 4: Precipitation intensity
+        // Layer 4: Precipitation intensity (higher contrast on bright Vivid/OSM maps)
         if (hasPrecip) {
           const precip =
             p00.precip * w00 +
@@ -447,11 +725,15 @@ export class WeatherLayersController {
             p11.precip * w11;
           if (Number.isFinite(precip) && precip >= 0.05) {
             const [r, g, b] = interpolateColorStops(precip, PRECIP_STOPS);
-            const a = Math.min(0.65, 0.16 + Math.min(1, precip / 8) * 0.49);
+            const isLightMap = document.body.classList.contains('map-light');
+            const norm = Math.min(1, precip / 5.5);
+            const a = isLightMap
+              ? Math.min(0.76, 0.28 + norm * 0.48)
+              : Math.min(0.70, 0.22 + norm * 0.48);
             outR = outR * (1 - a) + r * a;
             outG = outG * (1 - a) + g * a;
             outB = outB * (1 - a) + b * a;
-            outA = Math.min(0.84, outA + a * (1 - outA));
+            outA = Math.min(0.88, outA + a * (1 - outA));
           }
         }
 

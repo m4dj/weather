@@ -298,6 +298,8 @@ export const MAP_STYLES = [
     isLight: false,
     attributionSuffix: '© Esri · World Imagery',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    overlayUrl:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     options: { maxNativeZoom: 18, maxZoom: 19 },
   },
   {

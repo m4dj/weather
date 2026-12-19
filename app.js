@@ -696,6 +696,7 @@ function applyMapStyle(styleId) {
     state.lang
   );
   localStorage.setItem('weather_m4dj_map_style_v4', style.id);
+  layersController.render();
 }
 
 function applyLanguage(lang) {
