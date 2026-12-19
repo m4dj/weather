@@ -311,21 +311,21 @@ body.map-light .wind-speed-text {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(14, 165, 233, 0.28) 45%,
-    rgba(125, 211, 252, 0.42) 50%,
-    rgba(14, 165, 233, 0.28) 55%,
+    rgba(14, 165, 233, 0.07) 45%,
+    rgba(125, 211, 252, 0.13) 50%,
+    rgba(14, 165, 233, 0.07) 55%,
     transparent 100%
   );
   transform: translateX(-160%) skewX(-22deg);
   pointer-events: none;
-  animation: brandPillSweep 2.6s ease-in-out infinite;
+  animation: brandPillSweep 8s ease-in-out infinite;
 }
 
 @keyframes brandPillSweep {
   0% {
     transform: translateX(-160%) skewX(-22deg);
   }
-  75%,
+  45%,
   100% {
     transform: translateX(380%) skewX(-22deg);
   }
@@ -342,13 +342,11 @@ body.map-light .wind-speed-text {
   background: linear-gradient(
     108deg,
     #dbeafe 0%,
-    #dbeafe 34%,
-    #0284c7 41%,
-    #38bdf8 46%,
-    #ffffff 50%,
-    #38bdf8 54%,
-    #0284c7 59%,
-    #dbeafe 66%,
+    #dbeafe 36%,
+    #bae6fd 44%,
+    #f0f9ff 50%,
+    #bae6fd 56%,
+    #dbeafe 64%,
     #dbeafe 100%
   );
   background-size: 250% 100%;
@@ -357,14 +355,14 @@ body.map-light .wind-speed-text {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: titleBlueSweep 2.6s ease-in-out infinite;
+  animation: titleBlueSweep 8s ease-in-out infinite;
 }
 
 @keyframes titleBlueSweep {
   0% {
     background-position: 115% 0;
   }
-  75%,
+  45%,
   100% {
     background-position: -15% 0;
   }
