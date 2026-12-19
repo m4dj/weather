@@ -59,6 +59,7 @@ const PLAY_SPEEDS = [
 
 const LANG_STORAGE_KEY = 'weather_m4dj_lang_v1';
 const FAVORITES_STORAGE_KEY = 'weather_m4dj_favorites_v1';
+const TIMELINE_EXPANDED_KEY = 'weather_m4dj_timeline_expanded_v1';
 const MAX_FAVORITES = 5;
 
 function loadFavorites() {
@@ -98,6 +99,7 @@ function locationKey(loc) {
 
 const state = {
   lang: normalizeLang(localStorage.getItem(LANG_STORAGE_KEY) || DEFAULT_LANG),
+  timelineExpanded: localStorage.getItem(TIMELINE_EXPANDED_KEY) === 'true',
   favorites: loadFavorites(),
   selectedLocation: {
     name: DEFAULT_LOCATION.name,
@@ -182,6 +184,10 @@ const dom = {
   gpsLocate: document.getElementById('gps-locate'),
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
+  timelineDock: document.querySelector('.timeline-dock'),
+  timelineExpandBtn: document.getElementById('timeline-expand-btn'),
+  iconExpand: document.getElementById('icon-expand'),
+  iconMinimize: document.getElementById('icon-minimize'),
   dayTabs: document.getElementById('day-tabs'),
   hourlyWeatherStrip: document.getElementById('hourly-weather-strip'),
   forecastDatetime: document.getElementById('forecast-datetime'),
@@ -761,6 +767,7 @@ function applyLanguage(lang) {
   dom.dayTabs?.setAttribute('aria-label', t(nextLang, 'dayTabsAria'));
   dom.errorRetry.textContent = t(nextLang, 'retry');
   dom.inspectClose.setAttribute('aria-label', t(nextLang, 'closeInspectAria'));
+  applyTimelineExpanded(state.timelineExpanded);
 
   updateMapStyleText();
   updateModelBadge();
@@ -1039,9 +1046,35 @@ dom.playPauseBtn.addEventListener('click', () => {
   setPlaying(!state.isPlaying);
 });
 
+function applyTimelineExpanded(expanded) {
+  state.timelineExpanded = Boolean(expanded);
+  dom.timelineDock?.classList.toggle('is-expanded', state.timelineExpanded);
+  document.body.classList.toggle('timeline-expanded', state.timelineExpanded);
+  dom.iconExpand?.classList.toggle('hidden', state.timelineExpanded);
+  dom.iconMinimize?.classList.toggle('hidden', !state.timelineExpanded);
+  if (dom.timelineExpandBtn) {
+    const label = t(
+      state.lang,
+      state.timelineExpanded ? 'minimizeTimeline' : 'expandTimeline'
+    );
+    dom.timelineExpandBtn.title = label;
+    dom.timelineExpandBtn.setAttribute('aria-label', label);
+    dom.timelineExpandBtn.setAttribute(
+      'aria-pressed',
+      state.timelineExpanded ? 'true' : 'false'
+    );
+  }
+}
+
 dom.speedToggle.addEventListener('click', () => {
   state.speedIndex = (state.speedIndex + 1) % PLAY_SPEEDS.length;
   syncTimelineUI();
+});
+
+dom.timelineExpandBtn?.addEventListener('click', () => {
+  const next = !state.timelineExpanded;
+  localStorage.setItem(TIMELINE_EXPANDED_KEY, String(next));
+  applyTimelineExpanded(next);
 });
 
 dom.hourSlider.addEventListener('input', (e) => {

@@ -1337,6 +1337,38 @@ body.map-light .wind-speed-text {
   border-color: var(--hud-border-strong);
 }
 
+.timeline-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--radius-sm);
+  color: #fbbf24;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.timeline-expand-btn:hover {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde047;
+}
+
+.timeline-expand-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.timeline-expand-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
 .timeline-hourly-strip {
   display: flex;
   align-items: stretch;
@@ -1390,15 +1422,15 @@ body.map-light .wind-speed-text {
 .hour-chip-time {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 9px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: #fbbf24;
 }
 
 .hour-chip.active .hour-chip-time {
-  color: var(--accent);
-  font-weight: 600;
+  color: #fde047;
+  font-weight: 700;
 }
 
 .hour-chip-icon {
@@ -1462,6 +1494,127 @@ body.map-light .wind-speed-text {
 
 .hour-chip-precip.is-snow .hour-chip-precip-val {
   color: #e0f2fe;
+}
+
+/* Expanded high-readability timeline dock */
+.timeline-dock {
+  transition: padding var(--transition-fast), width var(--transition-fast), gap var(--transition-fast);
+}
+
+.timeline-dock.is-expanded {
+  width: min(740px, calc(100vw - 24px));
+  padding: 12px 14px;
+  gap: 10px;
+  border-color: rgba(56, 189, 248, 0.28);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.timeline-dock.is-expanded .day-tab {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.timeline-dock.is-expanded .forecast-datetime {
+  font-size: 14px;
+}
+
+.timeline-dock.is-expanded .speed-btn {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.timeline-dock.is-expanded .timeline-expand-btn {
+  width: 28px;
+  height: 28px;
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.timeline-dock.is-expanded .timeline-expand-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.timeline-dock.is-expanded .timeline-hourly-strip {
+  gap: 4px;
+  padding: 7px 0;
+}
+
+.timeline-dock.is-expanded .hour-chip {
+  min-width: 44px;
+  gap: 4px;
+  padding: 7px 4px;
+  border-radius: 8px;
+}
+
+.timeline-dock.is-expanded .hour-chip-time {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.timeline-dock.is-expanded .hour-chip-icon,
+.timeline-dock.is-expanded .hour-chip-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.timeline-dock.is-expanded .hour-chip-temp {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.timeline-dock.is-expanded .hour-chip-precip {
+  width: 34px;
+  min-height: 16px;
+  gap: 2px;
+}
+
+.timeline-dock.is-expanded .hour-chip-precip-bar {
+  height: 3.5px;
+  max-width: 34px;
+}
+
+.timeline-dock.is-expanded .hour-chip-precip-val {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.timeline-dock.is-expanded .play-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.timeline-dock.is-expanded .play-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.timeline-dock.is-expanded .hour-slider {
+  height: 5px;
+}
+
+.timeline-dock.is-expanded .hour-slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+}
+
+.timeline-dock.is-expanded .hour-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+}
+
+.timeline-dock.is-expanded .slider-ticks {
+  display: flex;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+body.timeline-expanded .floating-legend {
+  bottom: 204px;
+}
+
+body.timeline-expanded .point-inspect {
+  bottom: 204px;
 }
 
 .timeline-scrubber-row {
@@ -1765,6 +1918,38 @@ body.map-light .map-attribution-bar {
   .point-inspect {
     bottom: 130px;
     left: 10px;
+  }
+
+  .timeline-dock.is-expanded {
+    width: calc(100vw - 16px);
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .timeline-dock.is-expanded .day-tab {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+
+  .timeline-dock.is-expanded .hour-chip {
+    min-width: 42px;
+    padding: 6px 3px;
+  }
+
+  .timeline-dock.is-expanded .hour-chip-time {
+    font-size: 12.5px;
+  }
+
+  .timeline-dock.is-expanded .hour-chip-temp {
+    font-size: 14.5px;
+  }
+
+  body.timeline-expanded .map-attribution-bar {
+    bottom: 190px;
+  }
+
+  body.timeline-expanded .point-inspect {
+    bottom: 206px;
   }
 }
 
