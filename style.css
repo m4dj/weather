@@ -247,11 +247,11 @@ body.map-light .wind-speed-text {
   right: 14px;
   z-index: 500;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   grid-template-rows: auto 1fr;
   grid-template-areas:
-    "brand controls install zoom"
-    "search . . zoom";
+    "brand controls lang install zoom"
+    "search . . . zoom";
   align-items: start;
   row-gap: 8px;
   column-gap: 8px;
@@ -714,13 +714,64 @@ body.map-light .wind-speed-text {
 }
 
 .hud-lang-btn {
-  padding: 0 10px;
+  grid-area: lang;
+  justify-self: end;
+  align-self: center;
+  padding: 0 9px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   justify-content: center;
-  min-width: 44px;
+  min-width: 40px;
+}
+
+.sun-arc-widget {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 2px 8px 3px;
+  background: var(--hud-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--radius-md);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.sun-arc-svg {
+  width: 58px;
+  height: 18px;
+  display: block;
+  overflow: visible;
+}
+
+.sun-arc-dot {
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.85));
+}
+
+.sun-arc-dot.is-night {
+  fill: #94a3b8;
+  filter: none;
+  opacity: 0.65;
+}
+
+.sun-arc-times {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fde68a;
+  margin-top: 1px;
 }
 
 /* Popover Panels */
@@ -1754,19 +1805,19 @@ body.map-light .map-attribution-bar {
     top: 10px;
     left: 10px;
     right: 10px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
-      "brand install zoom"
-      "controls controls zoom"
-      "search search zoom";
+      "brand lang install zoom"
+      "controls controls controls zoom"
+      "search search search zoom";
     row-gap: 6px;
-    column-gap: 6px;
+    column-gap: 5px;
   }
 
   .hud-install-btn {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: var(--radius-sm);
   }
 
@@ -1774,7 +1825,7 @@ body.map-light .map-attribution-bar {
     position: relative;
     justify-self: start;
     align-self: start;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: nowrap;
   }
 
@@ -1801,16 +1852,35 @@ body.map-light .map-attribution-bar {
   }
 
   .hud-lang-btn {
-    padding: 0 7px;
-    font-size: 10.5px;
-    min-width: 36px;
+    height: 30px;
+    padding: 0 5px;
+    font-size: 10px;
+    min-width: 32px;
+    border-radius: var(--radius-sm);
+  }
+
+  .sun-arc-widget {
+    height: 32px;
+    padding: 1px 6px 2px;
+    border-radius: 8px;
+  }
+
+  .sun-arc-svg {
+    width: 50px;
+    height: 15px;
+  }
+
+  .sun-arc-times {
+    gap: 5px;
+    font-size: 8.5px;
+    margin-top: 0;
   }
 
   .hud-btn {
     height: 32px;
-    padding: 0 8px;
-    gap: 5px;
-    font-size: 11.5px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11px;
     border-radius: 8px;
   }
 
@@ -1825,7 +1895,7 @@ body.map-light .map-attribution-bar {
   }
 
   #active-model-label {
-    max-width: 74px;
+    max-width: 66px;
     overflow: hidden;
     text-overflow: ellipsis;
   }

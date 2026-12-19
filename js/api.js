@@ -199,6 +199,7 @@ export async function fetchGridForecast(gridSpec, modelId, signal) {
       'weather_code',
     ].join(',')
   );
+  url.searchParams.set('daily', 'sunrise,sunset');
   url.searchParams.set('forecast_days', '4');
   url.searchParams.set('timezone', 'auto');
   url.searchParams.set('models', modelId);
@@ -248,9 +249,22 @@ export async function fetchGridForecast(gridSpec, modelId, signal) {
     };
   });
 
+  const centerIdx = Math.min(
+    list.length - 1,
+    Math.floor(gridSpec.rows / 2) * gridSpec.cols + Math.floor(gridSpec.cols / 2)
+  );
+  const centerDaily = list[centerIdx]?.daily || list[0]?.daily || null;
+
   const payload = {
     modelId,
     times,
+    daily: centerDaily
+      ? {
+          time: Array.isArray(centerDaily.time) ? centerDaily.time : [],
+          sunrise: Array.isArray(centerDaily.sunrise) ? centerDaily.sunrise : [],
+          sunset: Array.isArray(centerDaily.sunset) ? centerDaily.sunset : [],
+        }
+      : null,
     utcOffsetSeconds: list[0]?.utc_offset_seconds ?? 0,
     timezoneAbbreviation: list[0]?.timezone_abbreviation ?? '',
     rows: gridSpec.rows,

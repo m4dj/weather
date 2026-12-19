@@ -658,6 +658,92 @@ export function updateFeelsLikeDisplay(valueEl, apparentTemp) {
   valueEl.textContent = `${apparentTemp.toFixed(1)}°C`;
 }
 
+function parseIsoMinutes(isoStr) {
+  if (typeof isoStr !== 'string') return null;
+  const match = isoStr.match(/T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function formatDaylightDuration(mins) {
+  const safe = Math.max(0, Math.round(mins));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+export function updateSunArcDisplay(
+  container,
+  daily,
+  dayIndex,
+  hourFloat,
+  lang = DEFAULT_LANG
+) {
+  if (!container) return;
+  const riseEl = container.querySelector('#sun-rise-time');
+  const setEl = container.querySelector('#sun-set-time');
+  const dotEl = container.querySelector('#sun-arc-dot');
+  const progEl = container.querySelector('#sun-arc-progress');
+
+  const riseIso = daily?.sunrise?.[dayIndex];
+  const setIso = daily?.sunset?.[dayIndex];
+  const riseMins = parseIsoMinutes(riseIso);
+  const setMins = parseIsoMinutes(setIso);
+
+  if (riseMins === null || setMins === null || setMins <= riseMins) {
+    if (riseEl) riseEl.textContent = '--:--';
+    if (setEl) setEl.textContent = '--:--';
+    dotEl?.classList.add('hidden');
+    progEl?.setAttribute('d', '');
+    container.title = t(lang, 'sunArcLabel');
+    container.setAttribute('aria-label', t(lang, 'sunArcLabel'));
+    return;
+  }
+
+  const riseText = riseIso.slice(11, 16);
+  const setText = setIso.slice(11, 16);
+  const durText = formatDaylightDuration(setMins - riseMins);
+
+  if (riseEl) riseEl.textContent = riseText;
+  if (setEl) setEl.textContent = setText;
+
+  const tooltip = t(lang, 'sunArcTooltip', riseText, setText, durText);
+  container.title = tooltip;
+  container.setAttribute('aria-label', tooltip);
+
+  // Elliptical arc matching viewBox="0 0 64 20": center (32, 17), rx=23, ry=13
+  const cx = 32;
+  const cy = 17;
+  const rx = 23;
+  const ry = 13;
+  const nowMins = (Number.isFinite(hourFloat) ? hourFloat : 12) * 60;
+  const rawProgress = (nowMins - riseMins) / (setMins - riseMins);
+  const isDaylight = rawProgress >= 0 && rawProgress <= 1;
+  const progress = Math.max(0, Math.min(1, rawProgress));
+  const angle = Math.PI * (1 - progress); // pi (left horizon) -> 0 (right horizon)
+  const sx = cx + rx * Math.cos(angle);
+  const sy = cy - ry * Math.sin(angle);
+
+  if (dotEl) {
+    dotEl.classList.remove('hidden');
+    dotEl.setAttribute('cx', sx.toFixed(1));
+    dotEl.setAttribute('cy', sy.toFixed(1));
+    dotEl.classList.toggle('is-night', !isDaylight);
+  }
+
+  if (progEl) {
+    if (progress > 0.01) {
+      progEl.setAttribute(
+        'd',
+        `M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${sx.toFixed(1)} ${sy.toFixed(1)}`
+      );
+      progEl.style.opacity = isDaylight ? '1' : '0.45';
+    } else {
+      progEl.setAttribute('d', '');
+    }
+  }
+}
+
 export function renderPointInspection(
   coordsEl,
   valuesEl,

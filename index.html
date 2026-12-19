@@ -141,16 +141,35 @@
             </div>
           </div>
 
-          <button
-            id="lang-toggle"
-            class="hud-btn hud-lang-btn"
-            type="button"
-            title="Preklopi jezik (SLO / EN)"
-            aria-label="Preklopi jezik (SLO / EN)"
+          <div
+            id="sun-arc"
+            class="sun-arc-widget"
+            role="img"
+            aria-label="Sončni vzhod in zahod"
+            title="Sončni vzhod in zahod"
           >
-            <span id="lang-label">SLO</span>
-          </button>
+            <svg class="sun-arc-svg" viewBox="0 0 64 20" fill="none" aria-hidden="true">
+              <line x1="6" y1="17" x2="58" y2="17" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="2 2" />
+              <path d="M 9 17 A 23 13 0 0 1 55 17" stroke="rgba(251,191,36,0.32)" stroke-width="1.6" stroke-linecap="round" />
+              <path id="sun-arc-progress" d="" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" />
+              <circle id="sun-arc-dot" cx="32" cy="4" r="3" fill="#fbbf24" class="sun-arc-dot hidden" />
+            </svg>
+            <div class="sun-arc-times">
+              <span id="sun-rise-time">--:--</span>
+              <span id="sun-set-time">--:--</span>
+            </div>
+          </div>
         </div>
+
+        <button
+          id="lang-toggle"
+          class="hud-btn hud-lang-btn"
+          type="button"
+          title="Preklopi jezik (SLO / EN)"
+          aria-label="Preklopi jezik (SLO / EN)"
+        >
+          <span id="lang-label">SLO</span>
+        </button>
 
         <button
           id="pwa-install-btn"

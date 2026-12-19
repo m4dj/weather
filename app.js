@@ -41,6 +41,7 @@ import {
   setActiveHourlyStripHour,
   updateAreaMinMaxDisplay,
   updateFeelsLikeDisplay,
+  updateSunArcDisplay,
 } from './js/ui.js';
 
 // Default startup location: Nova Gorica, Slovenia (~15 km exploration radius)
@@ -177,6 +178,7 @@ const dom = {
   mapStyleLabel: document.getElementById('map-style-label'),
   langToggle: document.getElementById('lang-toggle'),
   langLabel: document.getElementById('lang-label'),
+  sunArc: document.getElementById('sun-arc'),
   pwaInstallBtn: document.getElementById('pwa-install-btn'),
   iosInstallModal: document.getElementById('ios-install-modal'),
   iosInstallTitle: document.getElementById('ios-install-title'),
@@ -409,6 +411,13 @@ function syncTimelineUI() {
   setActiveHourlyStripHour(
     dom.hourlyWeatherStrip,
     Math.floor(state.hourInDay)
+  );
+  updateSunArcDisplay(
+    dom.sunArc,
+    state.gridData?.daily,
+    state.dayIndex,
+    state.hourInDay,
+    state.lang
   );
 }
 
