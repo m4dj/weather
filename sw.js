@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-m4dj-shell-v1';
+const CACHE_NAME = 'weather-m4dj-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const SHELL_ASSETS = [
   './app.js',
   './js/api.js',
   './js/grid.js',
+  './js/i18n.js',
   './js/layers.js',
   './js/ui.js',
   './manifest.webmanifest',
@@ -14,11 +15,38 @@ const SHELL_ASSETS = [
   './icons/pwa-512x512.png',
 ];
 
+function isValidCacheResponse(urlStr, destination, response) {
+  if (!response || !response.ok) return false;
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (
+    (destination === 'style' || urlStr.endsWith('.css')) &&
+    !contentType.includes('text/css')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+      .then((cache) =>
+        Promise.all(
+          SHELL_ASSETS.map((asset) => {
+            const headers = asset.endsWith('.css')
+              ? { Accept: 'text/css,*/*;q=0.1' }
+              : undefined;
+            return fetch(new Request(asset, { cache: 'no-cache', headers }))
+              .then((res) =>
+                isValidCacheResponse(asset, '', res)
+                  ? cache.put(asset, res)
+                  : undefined
+              )
+              .catch(() => {});
+          })
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -41,21 +69,47 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') {
+    return;
+  }
 
   const url = new URL(request.url);
   // Always fetch live API weather & map tiles from network
   if (url.origin !== self.location.origin) return;
+  // Never intercept dev-server internal modules
+  if (
+    url.pathname.startsWith('/@vite') ||
+    url.pathname.startsWith('/@fs') ||
+    url.pathname.startsWith('/node_modules')
+  ) {
+    return;
+  }
 
-  // Network-first for app shell so GitHub Pages updates arrive immediately
+  const networkRequest =
+    request.mode === 'navigate'
+      ? new Request(request.url, {
+          cache: 'no-cache',
+          credentials: 'same-origin',
+          headers: request.headers,
+        })
+      : new Request(request, { cache: 'no-cache' });
+
+  // Network-first with revalidation so mobile browsers never serve stale HTTP-cached versions
   event.respondWith(
-    fetch(request)
+    fetch(networkRequest)
       .then((response) => {
-        if (response && response.ok) {
+        if (isValidCacheResponse(url.pathname, request.destination, response)) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(() =>
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          if (request.mode === 'navigate') return caches.match('./index.html');
+          return undefined;
+        })
+      )
   );
 });
