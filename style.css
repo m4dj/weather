@@ -780,13 +780,63 @@ body.map-light .wind-speed-text {
   top: calc(100% + 8px);
   right: 0;
   width: 264px;
+  max-height: calc(100dvh - var(--timeline-dock-offset, 120px) - 72px);
   padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
   background: var(--hud-surface-strong);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--hud-border-strong);
   border-radius: var(--radius-lg);
   z-index: 650;
+}
+
+.popover-panel--flex {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 6px;
+}
+
+.popover-panel--flex .popover-header {
+  flex-shrink: 0;
+  padding-right: 6px;
+}
+
+.popover-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.38) transparent;
+}
+
+.popover-panel::-webkit-scrollbar,
+.popover-scroll-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.popover-panel::-webkit-scrollbar-track,
+.popover-scroll-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.popover-panel::-webkit-scrollbar-thumb,
+.popover-scroll-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.popover-panel::-webkit-scrollbar-thumb:hover,
+.popover-scroll-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }
 
 .popover-header {
@@ -797,6 +847,45 @@ body.map-light .wind-speed-text {
   padding-bottom: 10px;
   margin-bottom: 8px;
   border-bottom: 1px solid var(--hud-border);
+}
+
+.popover-header--with-close {
+  align-items: center;
+}
+
+.popover-header-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.popover-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.popover-close-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--hud-border);
+}
+
+.popover-close-btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 .popover-title {

@@ -100,14 +100,30 @@
               <span id="layers-count" class="layers-count">1</span>
             </button>
 
-            <div id="layers-menu" class="popover-panel hidden" role="dialog" aria-label="Vremenski sloji">
-              <div class="popover-header">
-                <span class="popover-title" id="layers-menu-title">Vremenski sloji</span>
-                <span class="popover-subtitle" id="layers-menu-subtitle">Neodvisni sloji</span>
+            <div id="layers-menu" class="popover-panel popover-panel--flex hidden" role="dialog" aria-label="Vremenski sloji">
+              <div class="popover-header popover-header--with-close">
+                <div class="popover-header-titles">
+                  <span class="popover-title" id="layers-menu-title">Vremenski sloji</span>
+                  <span class="popover-subtitle" id="layers-menu-subtitle">Neodvisni sloji</span>
+                </div>
+                <button
+                  id="layers-close-btn"
+                  class="popover-close-btn"
+                  type="button"
+                  aria-label="Zapri"
+                  title="Zapri"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
               </div>
-              <div id="layers-list" class="layers-list"></div>
-              <div id="palette-selector" class="palette-selector"></div>
-              <div id="layer-legend" class="layer-legend"></div>
+              <div class="popover-scroll-body">
+                <div id="layers-list" class="layers-list"></div>
+                <div id="palette-selector" class="palette-selector"></div>
+                <div id="layer-legend" class="layer-legend"></div>
+              </div>
             </div>
           </div>
 
