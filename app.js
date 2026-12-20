@@ -615,6 +615,7 @@ function handleSelectHour(hour) {
 function handleSelectDay(newDayIdx) {
   if (newDayIdx === state.dayIndex) return;
   state.dayIndex = newDayIdx;
+  state.hourInDay = newDayIdx === 0 ? new Date().getHours() : 7;
 
   const modelSwitched = ensureCompatibleModelForDay();
   renderDayTabs(
@@ -634,6 +635,7 @@ function handleSelectDay(newDayIdx) {
   );
 
   if (modelSwitched) {
+    syncTimelineUI();
     loadWeatherForViewport(true);
   } else {
     updateAreaMinMaxUI();
