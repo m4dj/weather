@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-m4dj-shell-v3';
+const CACHE_NAME = 'weather-m4dj-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
