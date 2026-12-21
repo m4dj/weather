@@ -1033,7 +1033,12 @@ document.addEventListener('keydown', (e) => {
 // GPS Current Location Button
 let gpsMarker = null;
 
+function dismissGpsHintPulse() {
+  dom.gpsLocate?.classList.remove('gps-hint-pulse');
+}
+
 function handleLocateUser() {
+  dismissGpsHintPulse();
   if (!('geolocation' in navigator)) {
     showError(t(state.lang, 'geoUnsupported'));
     return;
@@ -1230,6 +1235,7 @@ function showFavoritesDropdown() {
 }
 
 function selectSearchLocation(loc) {
+  dismissGpsHintPulse();
   state.selectedLocation = {
     name: loc.name,
     latitude: loc.latitude,
