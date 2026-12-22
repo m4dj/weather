@@ -802,3 +802,84 @@ export function renderPointInspection(
     )
     .join('');
 }
+
+export function renderWeatherAlertsModal(container, alertResult, lang = DEFAULT_LANG) {
+  if (!container) return;
+  container.textContent = '';
+
+  const alerts = alertResult?.alerts || [];
+  if (alerts.length === 0) return;
+
+  for (const item of alerts) {
+    const card = document.createElement('div');
+    card.className = `alert-item is-${item.severity}`;
+
+    const top = document.createElement('div');
+    top.className = 'alert-item-top';
+
+    const title = document.createElement('span');
+    title.className = 'alert-item-title';
+
+    let detailText = '';
+    if (item.id === 'hail') {
+      title.textContent = t(lang, 'alertHailTitle');
+      detailText =
+        item.peakCode === 99
+          ? t(lang, 'alertHailSevere')
+          : t(lang, 'alertHailLight');
+    } else if (item.id === 'thunderstorm') {
+      title.textContent = t(lang, 'alertThunderTitle');
+      detailText =
+        item.peakPrecip >= 0.5 ? t(lang, 'alertMaxPrecip', item.peakPrecip) : '';
+    } else if (item.id === 'wind_gusts') {
+      title.textContent = t(lang, 'alertWindTitle');
+      detailText = item.hasGustData
+        ? t(lang, 'alertMaxGust', item.peakGust)
+        : t(lang, 'alertMaxWind', item.peakSpeed);
+    } else if (item.id === 'heavy_rain') {
+      title.textContent = t(lang, 'alertRainTitle');
+      detailText = t(lang, 'alertMaxPrecip', item.peakPrecip);
+    } else if (item.id === 'heavy_snow') {
+      title.textContent = t(lang, 'alertSnowTitle');
+      detailText = t(lang, 'alertMaxSnow', item.peakSnow);
+    }
+
+    const badge = document.createElement('span');
+    badge.className = `alert-item-badge is-${item.severity}`;
+    badge.textContent =
+      item.severity === 'high'
+        ? t(lang, 'alertLevelHigh')
+        : t(lang, 'alertLevelModerate');
+
+    top.appendChild(title);
+    top.appendChild(badge);
+    card.appendChild(top);
+
+    const meta = document.createElement('div');
+    meta.className = 'alert-item-meta';
+
+    const hoursSpan = document.createElement('span');
+    hoursSpan.className = 'alert-item-hours';
+    hoursSpan.textContent = `${t(lang, 'alertHoursLabel')}: ${item.timeText}`;
+    meta.appendChild(hoursSpan);
+
+    const scopeSpan = document.createElement('span');
+    scopeSpan.className = 'alert-item-scope';
+    scopeSpan.textContent =
+      item.scope === 'widespread'
+        ? t(lang, 'alertScopeWidespread')
+        : t(lang, 'alertScopeLocalized');
+    meta.appendChild(scopeSpan);
+
+    card.appendChild(meta);
+
+    if (detailText) {
+      const detail = document.createElement('div');
+      detail.className = 'alert-item-detail';
+      detail.textContent = detailText;
+      card.appendChild(detail);
+    }
+
+    container.appendChild(card);
+  }
+}

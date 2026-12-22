@@ -1152,11 +1152,18 @@ body.map-light .wind-speed-text {
   pointer-events: none;
 }
 
-/* Zoom Controls */
-.zoom-cluster {
+/* Zoom & Alert Controls */
+.right-controls-stack {
   grid-area: zoom;
   justify-self: end;
   align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoom-cluster {
   display: flex;
   flex-direction: column;
   background: var(--hud-surface);
@@ -1165,6 +1172,81 @@ body.map-light .wind-speed-text {
   border: 1px solid var(--hud-border);
   border-radius: var(--radius-md);
   overflow: hidden;
+}
+
+.weather-alert-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--hud-surface-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: var(--radius-md);
+  color: #fbbf24;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.weather-alert-btn svg {
+  width: 19px;
+  height: 19px;
+  transform-origin: center;
+}
+
+.weather-alert-btn:hover {
+  transform: scale(1.05);
+}
+
+.weather-alert-btn.is-moderate {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.6);
+  animation: alertBtnPulseAmber 1.9s ease-in-out infinite;
+}
+
+.weather-alert-btn.is-high {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.7);
+  animation: alertBtnPulseRed 1.5s ease-in-out infinite;
+}
+
+.weather-alert-btn.is-high svg {
+  filter: drop-shadow(0 0 5px rgba(248, 113, 113, 0.6));
+}
+
+.weather-alert-btn.is-moderate svg {
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.45));
+}
+
+@keyframes alertBtnPulseAmber {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35),
+      0 2px 10px rgba(0, 0, 0, 0.35);
+    background-color: rgba(28, 22, 12, 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(251, 191, 36, 0),
+      0 0 14px rgba(251, 191, 36, 0.35);
+    background-color: rgba(69, 44, 10, 0.92);
+  }
+}
+
+@keyframes alertBtnPulseRed {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45),
+      0 2px 10px rgba(0, 0, 0, 0.35);
+    background-color: rgba(32, 14, 16, 0.92);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(248, 113, 113, 0),
+      0 0 16px rgba(248, 113, 113, 0.45);
+    background-color: rgba(82, 20, 26, 0.94);
+  }
 }
 
 .zoom-btn {
@@ -1374,6 +1456,148 @@ body.map-light .wind-speed-text {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.alert-modal-card {
+  width: min(360px, 100%);
+  padding: 16px;
+}
+
+.alert-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 11px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--hud-border);
+}
+
+.alert-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.alert-modal-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #fbbf24;
+}
+
+.alert-modal-icon.is-high {
+  color: #f87171;
+}
+
+.alert-modal-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.alert-modal-subtitle {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.alert-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hud-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.alert-item.is-moderate {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.alert-item.is-high {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.07);
+}
+
+.alert-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.alert-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.alert-item-badge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.alert-item-badge.is-moderate {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.22);
+}
+
+.alert-item-badge.is-high {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.26);
+}
+
+.alert-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.alert-item-hours {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.alert-item-scope {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.alert-item-detail {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.alert-disclaimer {
+  margin: 12px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--hud-border);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 /* Error Banner */
@@ -2036,6 +2260,16 @@ body.map-light .map-attribution-bar {
   .zoom-btn {
     width: 34px;
     height: 34px;
+  }
+
+  .weather-alert-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .weather-alert-btn svg {
+    width: 17px;
+    height: 17px;
   }
 
   .fav-toast {

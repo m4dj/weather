@@ -374,3 +374,206 @@ export function sampleSnapshotAt(snapshot, lat, lon) {
     isDay: isDay ?? true,
   };
 }
+
+function formatAlertHourRanges(hours) {
+  if (!hours || hours.length === 0) return '';
+  const sorted = [...new Set(hours)].sort((a, b) => a - b);
+  const ranges = [];
+  let start = sorted[0];
+  let end = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      ranges.push(
+        start === end
+          ? `${String(start).padStart(2, '0')}:00`
+          : `${String(start).padStart(2, '0')}:00–${String(end).padStart(2, '0')}:00`
+      );
+      start = sorted[i];
+      end = sorted[i];
+    }
+  }
+  ranges.push(
+    start === end
+      ? `${String(start).padStart(2, '0')}:00`
+      : `${String(start).padStart(2, '0')}:00–${String(end).padStart(2, '0')}:00`
+  );
+  return ranges.join(', ');
+}
+
+/**
+ * Scans visible grid points over the full selected day (00–23h) for severe weather risks:
+ * hail (WMO 96/99), thunderstorm (95), strong wind gusts, heavy rain, and heavy snow.
+ */
+export function computeDailyWeatherAlerts(gridData, bounds, dayIndex) {
+  if (!gridData || !gridData.points?.length) {
+    return { level: 'none', alerts: [] };
+  }
+
+  let targetPoints = gridData.points;
+  if (bounds && typeof bounds.getSouth === 'function') {
+    const south = bounds.getSouth();
+    const north = bounds.getNorth();
+    const west = bounds.getWest();
+    const east = bounds.getEast();
+    const inside = gridData.points.filter(
+      (p) => p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east
+    );
+    if (inside.length > 0) targetPoints = inside;
+  }
+
+  const totalPoints = targetPoints.length;
+  const maxTimeIdx = (gridData.times?.length || 96) - 1;
+  const dayStart = Math.max(0, dayIndex * 24);
+  const dayEnd = Math.min(maxTimeIdx, dayStart + 23);
+
+  const trackers = {
+    hail: {
+      active: false,
+      severity: 'high',
+      hours: new Set(),
+      points: new Set(),
+      peakCode: 0,
+    },
+    thunderstorm: {
+      active: false,
+      severity: 'moderate',
+      hours: new Set(),
+      points: new Set(),
+      peakPrecip: 0,
+    },
+    wind_gusts: {
+      active: false,
+      severity: 'moderate',
+      hours: new Set(),
+      points: new Set(),
+      peakGust: 0,
+      peakSpeed: 0,
+      hasGustData: false,
+    },
+    heavy_rain: {
+      active: false,
+      severity: 'moderate',
+      hours: new Set(),
+      points: new Set(),
+      peakPrecip: 0,
+    },
+    heavy_snow: {
+      active: false,
+      severity: 'moderate',
+      hours: new Set(),
+      points: new Set(),
+      peakSnow: 0,
+    },
+  };
+
+  for (let pIdx = 0; pIdx < targetPoints.length; pIdx++) {
+    const h = targetPoints[pIdx].hourly;
+    if (!h) continue;
+
+    for (let tIdx = dayStart; tIdx <= dayEnd; tIdx++) {
+      const hour = tIdx - dayStart;
+      const code = h.weather_code?.[tIdx];
+      const precip = Number(h.precipitation?.[tIdx] ?? 0);
+      const snow = Number(h.snowfall?.[tIdx] ?? 0);
+      const windSpeed = Number(h.wind_speed_10m?.[tIdx] ?? 0);
+      const rawGust = h.wind_gusts_10m?.[tIdx];
+      const hasGust = typeof rawGust === 'number' && Number.isFinite(rawGust);
+      const windGust = hasGust ? rawGust : 0;
+
+      if (code === 96 || code === 99) {
+        trackers.hail.active = true;
+        trackers.hail.hours.add(hour);
+        trackers.hail.points.add(pIdx);
+        if (code > trackers.hail.peakCode) trackers.hail.peakCode = code;
+      } else if (code === 95) {
+        trackers.thunderstorm.active = true;
+        trackers.thunderstorm.hours.add(hour);
+        trackers.thunderstorm.points.add(pIdx);
+        if (precip > trackers.thunderstorm.peakPrecip) {
+          trackers.thunderstorm.peakPrecip = precip;
+        }
+      }
+
+      if (hasGust) {
+        trackers.wind_gusts.hasGustData = true;
+        if (windGust >= 60) {
+          trackers.wind_gusts.active = true;
+          trackers.wind_gusts.hours.add(hour);
+          trackers.wind_gusts.points.add(pIdx);
+          if (windGust > trackers.wind_gusts.peakGust) {
+            trackers.wind_gusts.peakGust = windGust;
+          }
+          if (windSpeed > trackers.wind_gusts.peakSpeed) {
+            trackers.wind_gusts.peakSpeed = windSpeed;
+          }
+          if (windGust >= 85) trackers.wind_gusts.severity = 'high';
+        }
+      } else if (windSpeed >= 45) {
+        trackers.wind_gusts.active = true;
+        trackers.wind_gusts.hours.add(hour);
+        trackers.wind_gusts.points.add(pIdx);
+        if (windSpeed > trackers.wind_gusts.peakSpeed) {
+          trackers.wind_gusts.peakSpeed = windSpeed;
+        }
+        if (windSpeed >= 65) trackers.wind_gusts.severity = 'high';
+      }
+
+      if (precip >= 8 || code === 65 || code === 82) {
+        trackers.heavy_rain.active = true;
+        trackers.heavy_rain.hours.add(hour);
+        trackers.heavy_rain.points.add(pIdx);
+        if (precip > trackers.heavy_rain.peakPrecip) {
+          trackers.heavy_rain.peakPrecip = precip;
+        }
+        if (precip >= 15) trackers.heavy_rain.severity = 'high';
+      }
+
+      if (snow >= 4 || code === 75 || code === 86) {
+        trackers.heavy_snow.active = true;
+        trackers.heavy_snow.hours.add(hour);
+        trackers.heavy_snow.points.add(pIdx);
+        if (snow > trackers.heavy_snow.peakSnow) {
+          trackers.heavy_snow.peakSnow = snow;
+        }
+        if (snow >= 8) trackers.heavy_snow.severity = 'high';
+      }
+    }
+  }
+
+  const order = ['hail', 'thunderstorm', 'wind_gusts', 'heavy_rain', 'heavy_snow'];
+  const alerts = [];
+  for (const id of order) {
+    const tr = trackers[id];
+    if (!tr.active) continue;
+    const ratio = tr.points.size / Math.max(1, totalPoints);
+    const scope = ratio >= 0.45 ? 'widespread' : 'localized';
+    alerts.push({
+      id,
+      severity: tr.severity,
+      timeText: formatAlertHourRanges([...tr.hours]),
+      scope,
+      peakCode: tr.peakCode || 0,
+      peakGust: tr.peakGust || 0,
+      peakSpeed: tr.peakSpeed || 0,
+      peakPrecip: tr.peakPrecip || 0,
+      peakSnow: tr.peakSnow || 0,
+      hasGustData: Boolean(tr.hasGustData),
+    });
+  }
+
+  alerts.sort((a, b) => {
+    if (a.severity !== b.severity) return a.severity === 'high' ? -1 : 1;
+    return order.indexOf(a.id) - order.indexOf(b.id);
+  });
+
+  const level = alerts.some((a) => a.severity === 'high')
+    ? 'high'
+    : alerts.length > 0
+      ? 'moderate'
+      : 'none';
+
+  return { level, alerts };
+}

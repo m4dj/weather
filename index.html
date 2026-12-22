@@ -264,28 +264,44 @@
           </div>
         </div>
 
-        <div class="zoom-cluster" role="group" aria-label="Kontrole zemljevida">
+        <div class="right-controls-stack">
+          <div class="zoom-cluster" role="group" aria-label="Kontrole zemljevida">
+            <button
+              id="gps-locate"
+              class="zoom-btn gps-hint-pulse"
+              type="button"
+              aria-label="Centriraj zemljevid na trenutno GPS lokacijo"
+              title="Trenutna GPS lokacija"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                <circle cx="12" cy="12" r="7" />
+              </svg>
+            </button>
+            <button id="zoom-in" class="zoom-btn" type="button" aria-label="Povečaj" title="Povečaj">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+            <button id="zoom-out" class="zoom-btn" type="button" aria-label="Pomanjšaj" title="Pomanjšaj">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
           <button
-            id="gps-locate"
-            class="zoom-btn gps-hint-pulse"
+            id="weather-alert-btn"
+            class="weather-alert-btn hidden"
             type="button"
-            aria-label="Centriraj zemljevid na trenutno GPS lokacijo"
-            title="Trenutna GPS lokacija"
+            aria-label="Odpri vremensko opozorilo za izbrani dan"
+            title="Vremensko opozorilo za izbrani dan"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-              <circle cx="12" cy="12" r="7" />
-            </svg>
-          </button>
-          <button id="zoom-in" class="zoom-btn" type="button" aria-label="Povečaj" title="Povečaj">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          <button id="zoom-out" class="zoom-btn" type="button" aria-label="Pomanjšaj" title="Pomanjšaj">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 12h14" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
           </button>
         </div>
@@ -314,6 +330,33 @@
           </button>
         </div>
         <div id="inspect-values" class="inspect-values"></div>
+      </div>
+
+      <!-- Severe Weather Alert Summary Modal -->
+      <div id="weather-alert-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="weather-alert-title">
+        <div class="ios-modal-card alert-modal-card">
+          <div class="alert-modal-header">
+            <div class="alert-modal-title-wrap">
+              <svg id="weather-alert-modal-icon" class="alert-modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <div>
+                <h3 id="weather-alert-title" class="alert-modal-title">Opozorilo za območje</h3>
+                <p id="weather-alert-subtitle" class="alert-modal-subtitle"></p>
+              </div>
+            </div>
+            <button id="weather-alert-close" class="popover-close-btn" type="button" aria-label="Zapri" title="Zapri">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div id="weather-alert-body" class="alert-list"></div>
+          <p id="weather-alert-disclaimer" class="alert-disclaimer"></p>
+        </div>
       </div>
 
       <!-- Install Guide Modal -->

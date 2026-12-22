@@ -14,6 +14,7 @@ import {
   buildInterpolatedGridSnapshot,
   buildSamplingGrid,
   computeCenterHourlyStrip,
+  computeDailyWeatherAlerts,
   computeVisibleAreaMinMax,
   sampleSnapshotAt,
   shouldRefreshGrid,
@@ -38,6 +39,7 @@ import {
   renderPaletteSelector,
   renderPointInspection,
   renderSearchResults,
+  renderWeatherAlertsModal,
   setActiveHourlyStripHour,
   updateAreaMinMaxDisplay,
   updateFeelsLikeDisplay,
@@ -187,6 +189,14 @@ const dom = {
   gpsLocate: document.getElementById('gps-locate'),
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
+  weatherAlertBtn: document.getElementById('weather-alert-btn'),
+  weatherAlertModal: document.getElementById('weather-alert-modal'),
+  weatherAlertModalIcon: document.getElementById('weather-alert-modal-icon'),
+  weatherAlertTitle: document.getElementById('weather-alert-title'),
+  weatherAlertSubtitle: document.getElementById('weather-alert-subtitle'),
+  weatherAlertClose: document.getElementById('weather-alert-close'),
+  weatherAlertBody: document.getElementById('weather-alert-body'),
+  weatherAlertDisclaimer: document.getElementById('weather-alert-disclaimer'),
   timelineDock: document.querySelector('.timeline-dock'),
   timelineExpandBtn: document.getElementById('timeline-expand-btn'),
   iconExpand: document.getElementById('icon-expand'),
@@ -465,6 +475,51 @@ function updateCenterHourlyUI() {
   syncTimelineDockOffset();
 }
 
+let currentDailyAlerts = { level: 'none', alerts: [] };
+
+function updateWeatherAlertsUI(dayLabels) {
+  if (!dom.weatherAlertBtn) return;
+  const labels = dayLabels || getDayLabels(state.gridData?.times, state.lang);
+  const result = computeDailyWeatherAlerts(
+    state.gridData,
+    map.getBounds(),
+    state.dayIndex
+  );
+  currentDailyAlerts = result;
+
+  if (result.level === 'none' || result.alerts.length === 0) {
+    dom.weatherAlertBtn.classList.add('hidden');
+    dom.weatherAlertBtn.classList.remove('is-moderate', 'is-high');
+    dom.weatherAlertModal?.classList.add('hidden');
+    return;
+  }
+
+  dom.weatherAlertBtn.classList.remove('hidden', 'is-moderate', 'is-high');
+  dom.weatherAlertBtn.classList.add(`is-${result.level}`);
+  dom.weatherAlertBtn.title = t(state.lang, 'alertBtnTitle');
+  dom.weatherAlertBtn.setAttribute('aria-label', t(state.lang, 'alertBtnAria'));
+
+  if (dom.weatherAlertModalIcon) {
+    dom.weatherAlertModalIcon.classList.toggle('is-high', result.level === 'high');
+  }
+  if (dom.weatherAlertTitle) {
+    dom.weatherAlertTitle.textContent = t(state.lang, 'alertModalTitle');
+  }
+  if (dom.weatherAlertSubtitle) {
+    const locName = state.selectedLocation?.name || '';
+    const dayStr = labels[state.dayIndex] || '';
+    dom.weatherAlertSubtitle.textContent = [locName, dayStr].filter(Boolean).join(' · ');
+  }
+  if (dom.weatherAlertClose) {
+    dom.weatherAlertClose.title = t(state.lang, 'close');
+    dom.weatherAlertClose.setAttribute('aria-label', t(state.lang, 'close'));
+  }
+  if (dom.weatherAlertDisclaimer) {
+    dom.weatherAlertDisclaimer.textContent = t(state.lang, 'alertDisclaimer');
+  }
+  renderWeatherAlertsModal(dom.weatherAlertBody, result, state.lang);
+}
+
 function updateAreaMinMaxUI() {
   const labels = getDayLabels(state.gridData?.times, state.lang);
   const minMax = computeVisibleAreaMinMax(
@@ -479,6 +534,7 @@ function updateAreaMinMaxUI() {
     labels[state.dayIndex],
     state.lang
   );
+  updateWeatherAlertsUI(labels);
 }
 
 function refreshInterpolatedFrame() {
@@ -1024,9 +1080,27 @@ document.addEventListener('click', (e) => {
   }
 });
 
+dom.weatherAlertBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentDailyAlerts.level === 'none') return;
+  closePopovers();
+  dom.weatherAlertModal?.classList.remove('hidden');
+});
+
+dom.weatherAlertClose?.addEventListener('click', () => {
+  dom.weatherAlertModal?.classList.add('hidden');
+});
+
+dom.weatherAlertModal?.addEventListener('click', (e) => {
+  if (e.target === dom.weatherAlertModal) {
+    dom.weatherAlertModal.classList.add('hidden');
+  }
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closePopovers();
+    dom.weatherAlertModal?.classList.add('hidden');
   }
 });
 
