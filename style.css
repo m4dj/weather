@@ -1202,6 +1202,8 @@ body.map-light .wind-speed-text {
 .zoom-btn.gps-hint-pulse svg {
   position: relative;
   z-index: 1;
+  transform-origin: center;
+  will-change: transform;
   animation: spin 7s linear infinite, gpsIconGlow 2.4s ease-in-out infinite;
 }
 
@@ -2156,19 +2158,5 @@ body.map-light .map-attribution-bar {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
-  }
-
-  .zoom-btn.gps-hint-pulse,
-  .zoom-btn.gps-hint-pulse svg,
-  .zoom-btn.gps-hint-pulse::after {
-    animation: none;
-  }
-
-  .zoom-btn.gps-hint-pulse svg {
-    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));
-  }
-
-  .zoom-btn.gps-hint-pulse::after {
-    opacity: 0;
   }
 }
