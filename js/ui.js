@@ -303,16 +303,14 @@ export const MAP_STYLES = [
     options: { maxNativeZoom: 18, maxZoom: 19 },
   },
   {
-    id: 'dark',
-    label: 'Dark Map',
-    description: 'Clean neutral night cartography',
-    swatch: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%)',
-    isLight: false,
-    attributionSuffix: '© Esri · Canvas Dark',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    overlayUrl:
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    options: { maxNativeZoom: 16, maxZoom: 19 },
+    id: 'liberty',
+    label: 'Liberty',
+    description: 'Crisp vector roads, terrain & places',
+    swatch: 'linear-gradient(135deg, #f7f4ec 0%, #c8e6c9 48%, #90caf9 100%)',
+    isLight: true,
+    type: 'vector',
+    attributionSuffix: '© OpenFreeMap · © OpenMapTiles · © OSM',
+    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
   },
 ];
 

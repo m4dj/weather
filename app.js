@@ -772,15 +772,117 @@ function handleSelectPalette(paletteId) {
   );
 }
 
+let mapLibreLoadPromise = null;
+let mapStyleRequestSeq = 0;
+
+function loadExternalStylesheet(href) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`link[href="${href}"]`)) {
+      resolve();
+      return;
+    }
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    link.onload = () => resolve();
+    link.onerror = () => reject(new Error(`Failed to load CSS: ${href}`));
+    document.head.appendChild(link);
+  });
+}
+
+function loadExternalScript(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === 'true') {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Failed to load JS: ${src}`)), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+    script.onload = () => {
+      script.dataset.loaded = 'true';
+      resolve();
+    };
+    script.onerror = () => reject(new Error(`Failed to load JS: ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+function ensureMapLibreLoaded() {
+  if (window.maplibregl && typeof L.maplibreGL === 'function') {
+    return Promise.resolve();
+  }
+  if (mapLibreLoadPromise) return mapLibreLoadPromise;
+
+  mapLibreLoadPromise = Promise.all([
+    loadExternalStylesheet('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'),
+    loadExternalScript('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'),
+  ])
+    .then(() =>
+      loadExternalScript(
+        'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js'
+      )
+    )
+    .catch((err) => {
+      mapLibreLoadPromise = null;
+      throw err;
+    });
+
+  return mapLibreLoadPromise;
+}
+
 function applyMapStyle(styleId) {
+  const reqId = ++mapStyleRequestSeq;
   const style = getMapStyleMeta(styleId);
   state.mapStyleId = style.id;
   document.body.dataset.mapStyle = style.id;
   document.body.classList.toggle('map-light', style.isLight);
   updateMapStyleText();
 
+  renderMapStyleOptions(
+    dom.mapStyleOptions,
+    state.mapStyleId,
+    handleSelectMapStyle,
+    state.lang
+  );
+  localStorage.setItem('weather_m4dj_map_style_v4', style.id);
+
+  if (style.type === 'vector') {
+    ensureMapLibreLoaded()
+      .then(() => {
+        if (reqId !== mapStyleRequestSeq) return;
+        if (activeTileLayer) {
+          map.removeLayer(activeTileLayer);
+          activeTileLayer = null;
+        }
+        const glLayer = L.maplibreGL({
+          style: style.styleUrl,
+          pane: 'tilePane',
+          interactive: false,
+          attributionControl: false,
+          maxZoom: 19,
+        });
+        activeTileLayer = glLayer.addTo(map);
+        layersController.render();
+      })
+      .catch(() => {
+        if (reqId !== mapStyleRequestSeq) return;
+        applyMapStyle('vivid');
+      });
+    return;
+  }
+
   if (activeTileLayer) {
     map.removeLayer(activeTileLayer);
+    activeTileLayer = null;
   }
   if (style.overlayUrl) {
     const baseLayer = L.tileLayer(style.url, { ...style.options, zIndex: 1 });
@@ -791,13 +893,6 @@ function applyMapStyle(styleId) {
     activeTileLayer.bringToBack();
   }
 
-  renderMapStyleOptions(
-    dom.mapStyleOptions,
-    state.mapStyleId,
-    handleSelectMapStyle,
-    state.lang
-  );
-  localStorage.setItem('weather_m4dj_map_style_v4', style.id);
   layersController.render();
 }
 

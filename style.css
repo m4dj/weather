@@ -80,8 +80,13 @@ body[data-map-style="satellite"] .leaflet-tile-pane {
   filter: brightness(96%) contrast(105%) saturate(108%);
 }
 
-body[data-map-style="dark"] .leaflet-tile-pane {
-  filter: brightness(104%) contrast(106%);
+body[data-map-style="liberty"] .leaflet-tile-pane {
+  filter: none;
+}
+
+.leaflet-maplibre-gl,
+.leaflet-maplibre-gl canvas {
+  pointer-events: none;
 }
 
 body.map-light .map-canvas,

@@ -130,14 +130,14 @@ const TRANSLATIONS = {
       osm: 'OSM standard',
       topo: 'Topo teren',
       satellite: 'Satelit',
-      dark: 'Temni',
+      liberty: 'Liberty',
     },
     mapStyleDescs: {
       vivid: 'Svetel pregled cest in terena',
       osm: 'Podrobne ulice, poti in točke',
       topo: 'Izohipse, vrhovi in prelazi',
       satellite: 'Satelitski posnetki terena',
-      dark: 'Čista nevtralna nočna podloga',
+      liberty: 'Oster vektorski zemljevid (OpenFreeMap)',
     },
     modelDescs: {
       icon_seamless: 'DWD zmes · 2,2 km Alpe (D2→EU)',
@@ -289,14 +289,14 @@ const TRANSLATIONS = {
       osm: 'OSM Standard',
       topo: 'Topo Terrain',
       satellite: 'Satellite',
-      dark: 'Dark Map',
+      liberty: 'Liberty',
     },
     mapStyleDescs: {
       vivid: 'Bright Google-style roads & terrain',
       osm: 'Detailed streets, trails & POIs',
       topo: 'Contours, peaks & mountain passes',
       satellite: 'Aerial Earth imagery',
-      dark: 'Clean neutral night cartography',
+      liberty: 'Crisp vector map (OpenFreeMap)',
     },
     modelDescs: {
       icon_seamless: 'DWD blend · 2.2 km Alps (D2→EU)',
