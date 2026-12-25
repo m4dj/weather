@@ -1430,7 +1430,7 @@ map.on('click', (e) => {
   );
 });
 
-dom.inspectClose.addEventListener('click', () => {
+function closePointInspection() {
   if (inspectPlaceAbortController) {
     inspectPlaceAbortController.abort();
     inspectPlaceAbortController = null;
@@ -1442,6 +1442,14 @@ dom.inspectClose.addEventListener('click', () => {
     dom.inspectPlaces.classList.add('hidden');
   }
   dom.pointInspect.classList.add('hidden');
+}
+
+dom.inspectClose.addEventListener('click', closePointInspection);
+
+map.on('dragstart', () => {
+  if (state.inspectedPoint) {
+    closePointInspection();
+  }
 });
 
 let forceNextViewportLoad = false;
