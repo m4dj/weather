@@ -7,6 +7,7 @@ import {
   MODEL_CATALOG,
   fetchGridForecast,
   probeAvailableModels,
+  reverseGeocodeNearby,
   searchLocations,
 } from './js/api.js';
 import {
@@ -215,6 +216,7 @@ const dom = {
   errorMessage: document.getElementById('error-message'),
   errorRetry: document.getElementById('error-retry'),
   pointInspect: document.getElementById('point-inspect'),
+  inspectPlaces: document.getElementById('inspect-places'),
   inspectCoords: document.getElementById('inspect-coords'),
   inspectValues: document.getElementById('inspect-values'),
   inspectClose: document.getElementById('inspect-close'),
@@ -1240,11 +1242,55 @@ dom.errorRetry.addEventListener('click', () => {
   loadWeatherForViewport(true);
 });
 
+let inspectMarker = null;
+let inspectPlaceAbortController = null;
+
+const INSPECT_TARGET_HTML =
+  '<div class="inspect-target-pin">' +
+  '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+  '<circle cx="14" cy="14" r="8" stroke="#0f172a" stroke-width="3.6" opacity="0.55" />' +
+  '<circle cx="14" cy="14" r="8" />' +
+  '<line x1="14" y1="2" x2="14" y2="7" />' +
+  '<line x1="14" y1="21" x2="14" y2="26" />' +
+  '<line x1="2" y1="14" x2="7" y2="14" />' +
+  '<line x1="21" y1="14" x2="26" y2="14" />' +
+  '<circle cx="14" cy="14" r="2.4" fill="#ffffff" stroke="#0284c7" stroke-width="1.3" />' +
+  '</svg>' +
+  '</div>';
+
+function showInspectTargetMarker(lat, lng) {
+  if (inspectMarker) {
+    map.removeLayer(inspectMarker);
+    inspectMarker = null;
+  }
+  const icon = L.divIcon({
+    className: 'inspect-target-icon',
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: INSPECT_TARGET_HTML,
+  });
+  inspectMarker = L.marker([lat, lng], {
+    icon,
+    interactive: false,
+    keyboard: false,
+    zIndexOffset: 600,
+  }).addTo(map);
+}
+
+function clearInspectTargetMarker() {
+  if (inspectMarker) {
+    map.removeLayer(inspectMarker);
+    inspectMarker = null;
+  }
+}
+
 // Map click inspection
 map.on('click', (e) => {
   if (!state.currentSnapshot) return;
   const { lat, lng } = e.latlng;
   state.inspectedPoint = { lat, lon: lng };
+  showInspectTargetMarker(lat, lng);
+
   const sample = sampleSnapshotAt(state.currentSnapshot, lat, lng);
   renderPointInspection(
     dom.inspectCoords,
@@ -1254,11 +1300,52 @@ map.on('click', (e) => {
     sample,
     state.lang
   );
+
+  if (inspectPlaceAbortController) {
+    inspectPlaceAbortController.abort();
+  }
+  inspectPlaceAbortController = new AbortController();
+  if (dom.inspectPlaces) {
+    dom.inspectPlaces.textContent = '';
+    dom.inspectPlaces.classList.add('hidden');
+  }
+
   dom.pointInspect.classList.remove('hidden');
+
+  const requestLat = lat;
+  const requestLng = lng;
+  reverseGeocodeNearby(lat, lng, inspectPlaceAbortController.signal).then(
+    (names) => {
+      if (
+        !state.inspectedPoint ||
+        state.inspectedPoint.lat !== requestLat ||
+        state.inspectedPoint.lon !== requestLng ||
+        !dom.inspectPlaces
+      ) {
+        return;
+      }
+      if (names.length > 0) {
+        dom.inspectPlaces.textContent = names.join(', ');
+        dom.inspectPlaces.classList.remove('hidden');
+      } else {
+        dom.inspectPlaces.textContent = '';
+        dom.inspectPlaces.classList.add('hidden');
+      }
+    }
+  );
 });
 
 dom.inspectClose.addEventListener('click', () => {
+  if (inspectPlaceAbortController) {
+    inspectPlaceAbortController.abort();
+    inspectPlaceAbortController = null;
+  }
   state.inspectedPoint = null;
+  clearInspectTargetMarker();
+  if (dom.inspectPlaces) {
+    dom.inspectPlaces.textContent = '';
+    dom.inspectPlaces.classList.add('hidden');
+  }
   dom.pointInspect.classList.add('hidden');
 });
 

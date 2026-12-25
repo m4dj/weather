@@ -1328,13 +1328,60 @@ body.map-light .wind-speed-text {
   }
 }
 
+/* Map Tap Target Crosshair Marker */
+.inspect-target-icon {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+
+.inspect-target-pin {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #38bdf8;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+}
+
+.inspect-target-pin svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.inspect-target-pin::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 2px solid rgba(125, 211, 252, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  animation: inspectTargetRipple 0.65s ease-out 1;
+}
+
+@keyframes inspectTargetRipple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
 /* Point Inspect Popup */
 .point-inspect {
   position: absolute;
   left: 16px;
   bottom: calc(var(--timeline-dock-offset, 120px) + 10px);
   z-index: 520;
-  width: 230px;
+  width: 244px;
   padding: 10px 12px;
   background: var(--hud-surface-strong);
   backdrop-filter: blur(14px);
@@ -1345,16 +1392,33 @@ body.map-light .wind-speed-text {
 
 .inspect-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 6px;
   margin-bottom: 6px;
+}
+
+.inspect-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.inspect-places {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  word-break: break-word;
 }
 
 .inspect-coords {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--text-secondary);
+  font-size: 10.5px;
+  color: var(--text-muted);
 }
 
 .inspect-values {

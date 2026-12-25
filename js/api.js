@@ -287,3 +287,78 @@ export async function fetchGridForecast(gridSpec, modelId, signal) {
 
   return { ...payload, fromCache: false };
 }
+
+const REVERSE_GEO_BASE = 'https://photon.komoot.io/reverse';
+const reverseGeoCache = new Map();
+const MAX_REVERSE_CACHE = 80;
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Resolves up to 3 closest unique nearby place names (towns/villages/settlements)
+ * via Photon OpenStreetMap reverse geocoding. Returns [] silently on error/abort.
+ */
+export async function reverseGeocodeNearby(lat, lon, signal) {
+  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  if (reverseGeoCache.has(cacheKey)) {
+    return reverseGeoCache.get(cacheKey);
+  }
+
+  try {
+    const url = new URL(REVERSE_GEO_BASE);
+    url.searchParams.set('lat', lat.toFixed(5));
+    url.searchParams.set('lon', lon.toFixed(5));
+    url.searchParams.set('limit', '8');
+    url.searchParams.set('radius', '12');
+    url.searchParams.append('layer', 'city');
+
+    const response = await fetch(url.toString(), { signal });
+    if (!response.ok) return [];
+    const data = await response.json();
+    const features = Array.isArray(data?.features) ? data.features : [];
+
+    const candidates = [];
+    for (const f of features) {
+      const props = f?.properties || {};
+      const name = typeof props.name === 'string' ? props.name.trim() : '';
+      if (!name) continue;
+      const osmVal = String(props.osm_value || '').toLowerCase();
+      if (osmVal === 'municipality' || osmVal === 'administrative') continue;
+      const coords = f?.geometry?.coordinates;
+      const distKm =
+        Array.isArray(coords) && coords.length >= 2
+          ? haversineKm(lat, lon, Number(coords[1]), Number(coords[0]))
+          : 999;
+      candidates.push({ name, distKm });
+    }
+
+    candidates.sort((a, b) => a.distKm - b.distKm);
+
+    const seen = new Set();
+    const names = [];
+    for (const c of candidates) {
+      const key = c.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      names.push(c.name);
+      if (names.length >= 3) break;
+    }
+
+    if (reverseGeoCache.size >= MAX_REVERSE_CACHE) {
+      const oldest = reverseGeoCache.keys().next().value;
+      if (oldest !== undefined) reverseGeoCache.delete(oldest);
+    }
+    reverseGeoCache.set(cacheKey, names);
+    return names;
+  } catch {
+    return [];
+  }
+}
