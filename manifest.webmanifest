@@ -1,6 +1,6 @@
 {
   "id": "./?app=weather-m4dj",
-  "name": "WEATHER APP by m4dj",
+  "name": "WEATHER by m4dj",
   "short_name": "Weather m4dj",
   "description": "Minimalist interactive cartographic weather map powered by Open-Meteo and Leaflet.",
   "start_url": "./",

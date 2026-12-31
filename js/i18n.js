@@ -24,9 +24,9 @@ const TRANSLATIONS = {
     mapStyleTitle: 'Izberi slog podloge zemljevida',
     mapStyleMenuTitle: 'Slog zemljevida',
     mapStyleSubtitle: 'Osnovna kartografija',
-    installTitle: 'Namesti WEATHER APP na napravo',
+    installTitle: 'Namesti WEATHER by m4dj na napravo',
     installAria: 'Namesti aplikacijo',
-    installModalTitle: 'Namesti WEATHER APP',
+    installModalTitle: 'Namesti WEATHER by m4dj',
     installGuideIOS:
       '1. V Safariju tapni ikono <strong>Deli</strong>.<br />2. Pomakni se navzdol in izberi <strong>Dodaj na začetni zaslon</strong>.',
     installGuideOther:
@@ -102,6 +102,34 @@ const TRANSLATIONS = {
     alertMaxSnow: (val) => `Do ${val.toFixed(1)} cm/h`,
     alertDisclaimer:
       'Ocenjeno iz napovednega modela Open-Meteo za prikazano območje (00–23h). Pri toči gre za tveganje in ne nadomešča uradnih opozoril (ARSO).',
+    summaryBtnTitle: 'Kratka 4-dnevna napoved',
+    summaryBtnAria: 'Odpri kratko 4-dnevno napoved',
+    summaryModalTitle: 'Kratka napoved (4 dni)',
+    summaryListen: 'Poslušaj',
+    summaryStop: 'Ustavi',
+    summaryNoVoice: 'Naprava nima slovenskega glasu za branje.',
+    summaryNoData: 'Podatki za napoved se še nalagajo.',
+    summaryBestDay: (dayLabel) => `Najugodnejši dan za izlet: ${dayLabel}.`,
+    summaryCautionDays: (dayLabels) => `Pozor na močnejše vreme: ${dayLabels}.`,
+    summaryPart: {
+      night: 'ponoči',
+      morning: 'zjutraj',
+      afternoon: 'popoldne',
+      evening: 'zvečer',
+      allDay: 'čez dan',
+    },
+    summaryDry: 'Suho vreme',
+    summarySnow: (total, part) =>
+      `${part ? part + ' ' : ''}sneženje (skupaj ~${total} cm)`,
+    summaryRain: (total, part) =>
+      `${part ? part + ' ' : ''}padavine (skupaj ~${total} mm)`,
+    summaryLightRain: (part) =>
+      `${part ? part + ' ' : ''}možen rahel dež`,
+    summaryStrongGusts: (val) => `Sunki vetra do ${val} km/h`,
+    summaryModWind: (val) => `Veter do ${val} km/h`,
+    summaryCalmWind: 'Veter šibek',
+    summaryTempRange: (min, max) => `${min} do ${max} °C`,
+    summaryFooter: 'Sestavljeno samodejno iz napovednega modela Open-Meteo.',
     inspect: {
       condition: 'Stanje',
       temperature: 'Temperatura',
@@ -183,9 +211,9 @@ const TRANSLATIONS = {
     mapStyleTitle: 'Choose base map style',
     mapStyleMenuTitle: 'Map style',
     mapStyleSubtitle: 'Base cartography',
-    installTitle: 'Install WEATHER APP on your device',
+    installTitle: 'Install WEATHER by m4dj on your device',
     installAria: 'Install app',
-    installModalTitle: 'Install WEATHER APP',
+    installModalTitle: 'Install WEATHER by m4dj',
     installGuideIOS:
       '1. Tap the <strong>Share</strong> icon in Safari.<br />2. Scroll down and tap <strong>Add to Home Screen</strong>.',
     installGuideOther:
@@ -261,6 +289,34 @@ const TRANSLATIONS = {
     alertMaxSnow: (val) => `Up to ${val.toFixed(1)} cm/h`,
     alertDisclaimer:
       'Estimated from Open-Meteo forecast model data for the visible area (00–23h). Hail reflects risk only and does not replace official warnings.',
+    summaryBtnTitle: 'Short 4-day outlook',
+    summaryBtnAria: 'Open short 4-day weather outlook',
+    summaryModalTitle: '4-day outlook',
+    summaryListen: 'Listen',
+    summaryStop: 'Stop',
+    summaryNoVoice: 'No English voice available on this device.',
+    summaryNoData: 'Forecast data is still loading.',
+    summaryBestDay: (dayLabel) => `Best day for a trip: ${dayLabel}.`,
+    summaryCautionDays: (dayLabels) => `Watch for stronger weather: ${dayLabels}.`,
+    summaryPart: {
+      night: 'overnight',
+      morning: 'in the morning',
+      afternoon: 'in the afternoon',
+      evening: 'in the evening',
+      allDay: 'through the day',
+    },
+    summaryDry: 'Dry weather',
+    summarySnow: (total, part) =>
+      `snow ${part ? part + ' ' : ''}(~${total} cm total)`,
+    summaryRain: (total, part) =>
+      `rain ${part ? part + ' ' : ''}(~${total} mm total)`,
+    summaryLightRain: (part) =>
+      `light rain possible ${part ? part : ''}`.trim(),
+    summaryStrongGusts: (val) => `Wind gusts up to ${val} km/h`,
+    summaryModWind: (val) => `Wind up to ${val} km/h`,
+    summaryCalmWind: 'Light wind',
+    summaryTempRange: (min, max) => `${min} to ${max}°C`,
+    summaryFooter: 'Generated automatically from Open-Meteo forecast model data.',
     inspect: {
       condition: 'Condition',
       temperature: 'Temperature',

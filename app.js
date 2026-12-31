@@ -1,5 +1,5 @@
 /**
- * WEATHER APP by m4dj
+ * WEATHER by m4dj
  * Minimalist interactive geographical weather map application.
  */
 
@@ -16,6 +16,7 @@ import {
   buildSamplingGrid,
   computeCenterHourlyStrip,
   computeDailyWeatherAlerts,
+  computeFourDayOutlook,
   computeVisibleAreaMinMax,
   sampleSnapshotAt,
   shouldRefreshGrid,
@@ -32,6 +33,7 @@ import {
   getDayLabels,
   getMapStyleMeta,
   renderDayTabs,
+  renderForecastSummaryModal,
   renderHourlyWeatherStrip,
   renderLayersMenu,
   renderLegends,
@@ -46,6 +48,8 @@ import {
   updateFeelsLikeDisplay,
   updateSunArcDisplay,
 } from './js/ui.js';
+
+const APP_VERSION = 'v2.0';
 
 // Default startup location: Nova Gorica, Slovenia (~15 km exploration radius)
 const DEFAULT_LOCATION = {
@@ -190,6 +194,19 @@ const dom = {
   gpsLocate: document.getElementById('gps-locate'),
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
+  forecastSummaryBtn: document.getElementById('forecast-summary-btn'),
+  forecastSummaryModal: document.getElementById('forecast-summary-modal'),
+  forecastSummaryTitle: document.getElementById('forecast-summary-title'),
+  forecastSummarySubtitle: document.getElementById('forecast-summary-subtitle'),
+  forecastSummaryAudioBtn: document.getElementById('forecast-summary-audio-btn'),
+  forecastSummaryAudioPlay: document.getElementById('forecast-summary-audio-play'),
+  forecastSummaryAudioStop: document.getElementById('forecast-summary-audio-stop'),
+  forecastSummaryAudioLabel: document.getElementById('forecast-summary-audio-label'),
+  forecastSummaryClose: document.getElementById('forecast-summary-close'),
+  forecastSummaryHighlight: document.getElementById('forecast-summary-highlight'),
+  forecastSummaryVoiceNote: document.getElementById('forecast-summary-voice-note'),
+  forecastSummaryList: document.getElementById('forecast-summary-list'),
+  forecastSummaryFooter: document.getElementById('forecast-summary-footer'),
   weatherAlertBtn: document.getElementById('weather-alert-btn'),
   weatherAlertModal: document.getElementById('weather-alert-modal'),
   weatherAlertModalIcon: document.getElementById('weather-alert-modal-icon'),
@@ -210,6 +227,7 @@ const dom = {
   iconPlay: document.getElementById('icon-play'),
   iconPause: document.getElementById('icon-pause'),
   hourSlider: document.getElementById('hour-slider'),
+  appVersion: document.getElementById('app-version'),
   sourceModelInfo: document.getElementById('source-model-info'),
   sourceMapInfo: document.getElementById('source-map-info'),
   errorBanner: document.getElementById('error-banner'),
@@ -522,6 +540,162 @@ function updateWeatherAlertsUI(dayLabels) {
   renderWeatherAlertsModal(dom.weatherAlertBody, result, state.lang);
 }
 
+const isSpeechSupported =
+  typeof window !== 'undefined' &&
+  'speechSynthesis' in window &&
+  typeof window.SpeechSynthesisUtterance === 'function';
+
+let currentForecastSpeechText = '';
+let isSpeakingForecast = false;
+
+function syncSummaryAudioBtnUI() {
+  if (!dom.forecastSummaryAudioBtn) return;
+  if (!isSpeechSupported) {
+    dom.forecastSummaryAudioBtn.classList.add('hidden');
+    return;
+  }
+  const hasText = Boolean(currentForecastSpeechText);
+  dom.forecastSummaryAudioBtn.classList.toggle('hidden', !hasText);
+  dom.forecastSummaryAudioBtn.classList.toggle('is-playing', isSpeakingForecast);
+  const label = t(state.lang, isSpeakingForecast ? 'summaryStop' : 'summaryListen');
+  dom.forecastSummaryAudioBtn.title = label;
+  dom.forecastSummaryAudioBtn.setAttribute('aria-label', label);
+  if (dom.forecastSummaryAudioLabel) {
+    dom.forecastSummaryAudioLabel.textContent = label;
+  }
+  dom.forecastSummaryAudioPlay?.classList.toggle('hidden', isSpeakingForecast);
+  dom.forecastSummaryAudioStop?.classList.toggle('hidden', !isSpeakingForecast);
+}
+
+function stopForecastSpeech() {
+  if (isSpeechSupported) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore synthesis cancel errors on older mobile browsers
+    }
+  }
+  isSpeakingForecast = false;
+  syncSummaryAudioBtnUI();
+}
+
+function pickVoiceForLang(lang) {
+  if (!isSpeechSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (voices.length === 0) return null;
+  const targetPrefix = lang === 'sl' ? 'sl' : 'en';
+  const exactLocale = lang === 'sl' ? 'sl-si' : 'en-gb';
+  return (
+    voices.find((v) => v.lang && v.lang.toLowerCase() === exactLocale) ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetPrefix)) ||
+    null
+  );
+}
+
+function toggleForecastSpeech() {
+  if (!isSpeechSupported) return;
+  if (isSpeakingForecast) {
+    stopForecastSpeech();
+    return;
+  }
+  if (!currentForecastSpeechText) return;
+
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // ignore
+  }
+
+  const matchedVoice = pickVoiceForLang(state.lang);
+  if (dom.forecastSummaryVoiceNote) {
+    if (!matchedVoice) {
+      dom.forecastSummaryVoiceNote.textContent = t(state.lang, 'summaryNoVoice');
+      dom.forecastSummaryVoiceNote.classList.remove('hidden');
+    } else {
+      dom.forecastSummaryVoiceNote.textContent = '';
+      dom.forecastSummaryVoiceNote.classList.add('hidden');
+    }
+  }
+
+  const utterance = new window.SpeechSynthesisUtterance(currentForecastSpeechText);
+  utterance.lang = state.lang === 'sl' ? 'sl-SI' : 'en-GB';
+  if (matchedVoice) utterance.voice = matchedVoice;
+  utterance.rate = 0.98;
+  utterance.onend = () => {
+    isSpeakingForecast = false;
+    syncSummaryAudioBtnUI();
+  };
+  utterance.onerror = () => {
+    isSpeakingForecast = false;
+    syncSummaryAudioBtnUI();
+  };
+
+  isSpeakingForecast = true;
+  syncSummaryAudioBtnUI();
+  try {
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    isSpeakingForecast = false;
+    syncSummaryAudioBtnUI();
+  }
+}
+
+if (isSpeechSupported) {
+  try {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+      if (dom.forecastSummaryVoiceNote && !dom.forecastSummaryVoiceNote.classList.contains('hidden')) {
+        if (pickVoiceForLang(state.lang)) {
+          dom.forecastSummaryVoiceNote.textContent = '';
+          dom.forecastSummaryVoiceNote.classList.add('hidden');
+        }
+      }
+    });
+  } catch {
+    // ignore
+  }
+}
+
+function updateForecastSummaryUI(dayLabels) {
+  if (!dom.forecastSummaryBtn) return;
+  const labels = dayLabels || getDayLabels(state.gridData?.times, state.lang);
+  dom.forecastSummaryBtn.title = t(state.lang, 'summaryBtnTitle');
+  dom.forecastSummaryBtn.setAttribute('aria-label', t(state.lang, 'summaryBtnAria'));
+
+  if (dom.forecastSummaryTitle) {
+    dom.forecastSummaryTitle.textContent = t(state.lang, 'summaryModalTitle');
+  }
+  if (dom.forecastSummarySubtitle) {
+    dom.forecastSummarySubtitle.textContent = state.selectedLocation?.name || '';
+  }
+  if (dom.forecastSummaryClose) {
+    dom.forecastSummaryClose.title = t(state.lang, 'close');
+    dom.forecastSummaryClose.setAttribute('aria-label', t(state.lang, 'close'));
+  }
+  if (dom.forecastSummaryFooter) {
+    dom.forecastSummaryFooter.textContent = t(state.lang, 'summaryFooter');
+  }
+
+  const outlook = computeFourDayOutlook(state.gridData, map.getBounds());
+  currentForecastSpeechText = renderForecastSummaryModal(
+    dom.forecastSummaryHighlight,
+    dom.forecastSummaryList,
+    outlook,
+    labels,
+    state.lang
+  );
+  syncSummaryAudioBtnUI();
+}
+
+function closeForecastSummaryModal() {
+  stopForecastSpeech();
+  if (dom.forecastSummaryVoiceNote) {
+    dom.forecastSummaryVoiceNote.textContent = '';
+    dom.forecastSummaryVoiceNote.classList.add('hidden');
+  }
+  dom.forecastSummaryModal?.classList.add('hidden');
+}
+
 function updateAreaMinMaxUI() {
   const labels = getDayLabels(state.gridData?.times, state.lang);
   const minMax = computeVisibleAreaMinMax(
@@ -537,6 +711,7 @@ function updateAreaMinMaxUI() {
     state.lang
   );
   updateWeatherAlertsUI(labels);
+  updateForecastSummaryUI(labels);
 }
 
 function refreshInterpolatedFrame() {
@@ -897,10 +1072,15 @@ function applyMapStyle(styleId) {
 }
 
 function applyLanguage(lang) {
+  stopForecastSpeech();
   const nextLang = normalizeLang(lang);
   state.lang = nextLang;
   localStorage.setItem(LANG_STORAGE_KEY, nextLang);
   document.documentElement.lang = nextLang;
+  if (dom.forecastSummaryVoiceNote) {
+    dom.forecastSummaryVoiceNote.textContent = '';
+    dom.forecastSummaryVoiceNote.classList.add('hidden');
+  }
 
   if (dom.langLabel) dom.langLabel.textContent = t(nextLang, 'langBadge');
   if (dom.langToggle) {
@@ -1177,10 +1357,34 @@ document.addEventListener('click', (e) => {
   }
 });
 
+dom.forecastSummaryBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closePopovers();
+  dom.weatherAlertModal?.classList.add('hidden');
+  updateForecastSummaryUI();
+  dom.forecastSummaryModal?.classList.remove('hidden');
+});
+
+dom.forecastSummaryAudioBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleForecastSpeech();
+});
+
+dom.forecastSummaryClose?.addEventListener('click', () => {
+  closeForecastSummaryModal();
+});
+
+dom.forecastSummaryModal?.addEventListener('click', (e) => {
+  if (e.target === dom.forecastSummaryModal) {
+    closeForecastSummaryModal();
+  }
+});
+
 dom.weatherAlertBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
   if (currentDailyAlerts.level === 'none') return;
   closePopovers();
+  closeForecastSummaryModal();
   dom.weatherAlertModal?.classList.remove('hidden');
 });
 
@@ -1198,6 +1402,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closePopovers();
     dom.weatherAlertModal?.classList.add('hidden');
+    closeForecastSummaryModal();
   }
 });
 
@@ -1615,6 +1820,7 @@ dom.searchClear.addEventListener('click', () => {
 });
 
 // Initial UI Render & Startup Fetch
+if (dom.appVersion) dom.appVersion.textContent = APP_VERSION;
 applyMapStyle(state.mapStyleId);
 layersController.setThermalPalette(state.thermalPaletteId);
 applyLanguage(state.lang);

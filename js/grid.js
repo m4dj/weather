@@ -577,3 +577,167 @@ export function computeDailyWeatherAlerts(gridData, bounds, dayIndex) {
 
   return { level, alerts };
 }
+
+/**
+ * Computes a concise 4-day weather outlook for the center of the current area,
+ * enriched with daily severe-weather alerts across the visible bounds.
+ */
+export function computeFourDayOutlook(gridData, bounds) {
+  if (!gridData || !gridData.points?.length) {
+    return { days: [], bestDayIndex: -1 };
+  }
+
+  const centerIdx = Math.min(
+    gridData.points.length - 1,
+    Math.floor(gridData.rows / 2) * gridData.cols + Math.floor(gridData.cols / 2)
+  );
+  const centerPt = gridData.points[centerIdx] || gridData.points[0];
+  const h = centerPt?.hourly;
+  if (!h) return { days: [], bestDayIndex: -1 };
+
+  const totalHours = gridData.times?.length || 96;
+  const numDays = Math.min(4, Math.ceil(totalHours / 24));
+  const days = [];
+
+  for (let dayIdx = 0; dayIdx < numDays; dayIdx++) {
+    const start = dayIdx * 24;
+    const end = Math.min(totalHours - 1, start + 23);
+
+    let minTemp = Infinity;
+    let maxTemp = -Infinity;
+    let totalPrecip = 0;
+    let maxPrecip = 0;
+    let totalSnow = 0;
+    let maxWind = 0;
+    let maxGust = 0;
+    let sumCloud = 0;
+    let cloudCount = 0;
+    const wetParts = new Set();
+    const dayCodes = [];
+    const allCodes = [];
+
+    for (let tIdx = start; tIdx <= end; tIdx++) {
+      const hour = tIdx - start;
+      const temp = h.temperature_2m?.[tIdx];
+      if (typeof temp === 'number' && Number.isFinite(temp)) {
+        if (temp < minTemp) minTemp = temp;
+        if (temp > maxTemp) maxTemp = temp;
+      }
+
+      const precip = Number(h.precipitation?.[tIdx] ?? 0);
+      const snow = Number(h.snowfall?.[tIdx] ?? 0);
+      const wind = Number(h.wind_speed_10m?.[tIdx] ?? 0);
+      const rawGust = h.wind_gusts_10m?.[tIdx];
+      const gust = typeof rawGust === 'number' && Number.isFinite(rawGust) ? rawGust : 0;
+      const cloud = h.cloud_cover?.[tIdx];
+      const code = h.weather_code?.[tIdx];
+
+      if (precip > 0) {
+        totalPrecip += precip;
+        if (precip > maxPrecip) maxPrecip = precip;
+      }
+      if (snow > 0) totalSnow += snow;
+      if (precip >= 0.25 || snow >= 0.15) {
+        if (hour >= 6 && hour <= 11) wetParts.add('morning');
+        else if (hour >= 12 && hour <= 17) wetParts.add('afternoon');
+        else if (hour >= 18 && hour <= 23) wetParts.add('evening');
+        else wetParts.add('night');
+      }
+
+      if (wind > maxWind) maxWind = wind;
+      if (gust > maxGust) maxGust = gust;
+      if (typeof cloud === 'number' && Number.isFinite(cloud) && hour >= 7 && hour <= 19) {
+        sumCloud += cloud;
+        cloudCount++;
+      }
+      if (typeof code === 'number' && Number.isFinite(code)) {
+        allCodes.push(code);
+        if (hour >= 7 && hour <= 20) dayCodes.push(code);
+      }
+    }
+
+    const chosenCodes = dayCodes.length > 0 ? dayCodes : allCodes;
+    let dominantCode = 1;
+    if (chosenCodes.length > 0) {
+      const counts = new Map();
+      for (const c of chosenCodes) counts.set(c, (counts.get(c) || 0) + 1);
+      // Prefer notable weather if present for >= 2 hours, otherwise most frequent daytime code
+      const maxCode = Math.max(...chosenCodes);
+      if (maxCode >= 95) {
+        dominantCode = maxCode;
+      } else if (totalSnow >= 0.5) {
+        dominantCode = chosenCodes.find((c) => (c >= 71 && c <= 77) || c === 85 || c === 86) ?? maxCode;
+      } else if (totalPrecip >= 1.0) {
+        dominantCode =
+          chosenCodes.find((c) => (c >= 61 && c <= 67) || (c >= 80 && c <= 82)) ??
+          chosenCodes.find((c) => c >= 51 && c <= 57) ??
+          maxCode;
+      } else {
+        let bestC = chosenCodes[0];
+        let bestN = 0;
+        for (const [c, n] of counts.entries()) {
+          if (n > bestN) {
+            bestN = n;
+            bestC = c;
+          }
+        }
+        dominantCode = bestC;
+      }
+    }
+
+    const avgCloud = cloudCount > 0 ? sumCloud / cloudCount : 50;
+    const alertInfo = computeDailyWeatherAlerts(gridData, bounds, dayIdx);
+
+    let precipPart = null;
+    if (wetParts.size >= 3) {
+      precipPart = 'allDay';
+    } else if (wetParts.size === 1) {
+      precipPart = [...wetParts][0];
+    } else if (wetParts.size === 2) {
+      const arr = [...wetParts];
+      precipPart = arr.includes('afternoon')
+        ? 'afternoon'
+        : arr.includes('morning')
+          ? 'morning'
+          : arr[0];
+    }
+
+    // Simple score to highlight the best dry, mild, calm day for outdoor trips
+    let score = 100;
+    score -= totalPrecip * 6;
+    score -= totalSnow * 10;
+    score -= avgCloud * 0.25;
+    if (maxGust >= 45) score -= (maxGust - 40) * 0.6;
+    else if (maxWind >= 25) score -= (maxWind - 20) * 0.5;
+    if (alertInfo.level === 'high') score -= 45;
+    else if (alertInfo.level === 'moderate') score -= 22;
+
+    days.push({
+      dayIndex: dayIdx,
+      minTemp: Number.isFinite(minTemp) ? Math.round(minTemp) : null,
+      maxTemp: Number.isFinite(maxTemp) ? Math.round(maxTemp) : null,
+      dominantCode,
+      totalPrecip: Number(totalPrecip.toFixed(1)),
+      maxPrecip: Number(maxPrecip.toFixed(1)),
+      totalSnow: Number(totalSnow.toFixed(1)),
+      precipPart,
+      avgCloud: Math.round(avgCloud),
+      maxWind: Math.round(maxWind),
+      maxGust: Math.round(maxGust),
+      alertLevel: alertInfo.level,
+      alerts: alertInfo.alerts,
+      score,
+    });
+  }
+
+  let bestDayIndex = -1;
+  let bestScore = -Infinity;
+  for (const d of days) {
+    if (d.score > bestScore) {
+      bestScore = d.score;
+      bestDayIndex = d.dayIndex;
+    }
+  }
+
+  return { days, bestDayIndex };
+}

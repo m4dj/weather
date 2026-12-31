@@ -1,10 +1,10 @@
-# WEATHER APP by m4dj
+# WEATHER by m4dj
 
 A minimalist, interactive geographical weather map built for exploring regional and route weather conditions—ideal for motorcycle trips, cycling, hiking, and outdoor excursions.
 
 ## Overview
 
-Instead of a traditional dashboard of cards and charts, **WEATHER APP by m4dj** keeps a dark-styled cartographic map at the center of the experience, overlaying real meteorological grids directly onto the landscape.
+Instead of a traditional dashboard of cards and charts, **WEATHER by m4dj** keeps a dark-styled cartographic map at the center of the experience, overlaying real meteorological grids directly onto the landscape.
 
 ### Key Features
 

@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>WEATHER APP by m4dj</title>
+    <title>WEATHER by m4dj</title>
     <meta
       name="description"
       content="Minimalist interactive weather map for exploring forecasts geographically across routes, mountains, and outdoor excursions using real Open-Meteo data."
     />
-    <meta property="og:title" content="WEATHER APP by m4dj" />
+    <meta property="og:title" content="WEATHER by m4dj" />
     <meta
       property="og:description"
       content="Minimalist interactive weather map for exploring forecasts geographically across routes, mountains, and outdoor excursions using real Open-Meteo data."
@@ -45,8 +45,8 @@
 
       <!-- Top Floating HUD: Unified non-overlapping grid layout -->
       <div class="hud-top-bar">
-        <div class="brand-mark" aria-label="WEATHER APP by m4dj">
-          <span class="brand-title">WEATHER APP</span>
+        <div class="brand-mark" aria-label="WEATHER by m4dj">
+          <span class="brand-title">WEATHER</span>
           <span class="brand-author">by m4dj</span>
         </div>
 
@@ -191,7 +191,7 @@
           id="pwa-install-btn"
           class="hud-btn hud-install-btn"
           type="button"
-          title="Namesti WEATHER APP na napravo"
+          title="Namesti WEATHER by m4dj na napravo"
           aria-label="Namesti aplikacijo"
         >
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -292,6 +292,21 @@
           </div>
 
           <button
+            id="forecast-summary-btn"
+            class="forecast-summary-btn"
+            type="button"
+            aria-label="Odpri kratko 4-dnevno napoved"
+            title="Kratka 4-dnevna napoved"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="13" y2="17" />
+            </svg>
+          </button>
+
+          <button
             id="weather-alert-btn"
             class="weather-alert-btn hidden"
             type="button"
@@ -362,10 +377,57 @@
         </div>
       </div>
 
+      <!-- Concise 4-Day Forecast Outlook Modal -->
+      <div id="forecast-summary-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="forecast-summary-title">
+        <div class="ios-modal-card summary-modal-card">
+          <div class="alert-modal-header summary-modal-header">
+            <div class="alert-modal-title-wrap">
+              <svg class="alert-modal-icon summary-modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <div>
+                <h3 id="forecast-summary-title" class="alert-modal-title">Kratka napoved (4 dni)</h3>
+                <p id="forecast-summary-subtitle" class="alert-modal-subtitle"></p>
+              </div>
+            </div>
+            <div class="summary-modal-actions">
+              <button
+                id="forecast-summary-audio-btn"
+                class="summary-audio-btn"
+                type="button"
+                aria-label="Poslušaj"
+                title="Poslušaj"
+              >
+                <svg id="forecast-summary-audio-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="7 5 19 12 7 19 7 5" />
+                </svg>
+                <svg id="forecast-summary-audio-stop" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="1.5" />
+                </svg>
+                <span id="forecast-summary-audio-label">Poslušaj</span>
+              </button>
+              <button id="forecast-summary-close" class="popover-close-btn" type="button" aria-label="Zapri" title="Zapri">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p id="forecast-summary-highlight" class="summary-highlight hidden"></p>
+          <p id="forecast-summary-voice-note" class="summary-voice-note hidden" role="status" aria-live="polite"></p>
+          <div id="forecast-summary-list" class="summary-day-list"></div>
+          <p id="forecast-summary-footer" class="summary-footer"></p>
+        </div>
+      </div>
+
       <!-- Install Guide Modal -->
       <div id="ios-install-modal" class="ios-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
         <div class="ios-modal-card">
-          <h3 id="ios-install-title" class="ios-modal-title">Namesti WEATHER APP</h3>
+          <h3 id="ios-install-title" class="ios-modal-title">Namesti WEATHER by m4dj</h3>
           <p id="ios-install-text" class="ios-modal-text">
             1. Odpri aplikacijo neposredno v brskalniku (ali tapni meni <strong>⋮</strong> / <strong>Deli</strong>).<br />
             2. Izberi <strong>Namesti aplikacijo</strong> ali <strong>Dodaj na začetni zaslon</strong>.
@@ -450,6 +512,8 @@
 
       <!-- Bottom-left attribution & source info (desktop) -->
       <footer class="map-attribution-bar" aria-label="Viri podatkov">
+        <span id="app-version" class="app-version">v2.0</span>
+        <span aria-hidden="true">·</span>
         <span id="source-model-info">Podatki: Open-Meteo</span>
         <span aria-hidden="true">·</span>
         <span id="source-map-info">Zemljevid: © Esri · OpenStreetMap</span>

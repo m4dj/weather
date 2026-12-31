@@ -881,3 +881,126 @@ export function renderWeatherAlertsModal(container, alertResult, lang = DEFAULT_
     container.appendChild(card);
   }
 }
+
+function capFirst(str) {
+  if (!str) return '';
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/**
+ * Renders the concise 4-day outlook modal and returns the clean spoken summary string.
+ */
+export function renderForecastSummaryModal(
+  highlightEl,
+  listEl,
+  outlook,
+  dayLabels,
+  lang = DEFAULT_LANG
+) {
+  if (!listEl) return '';
+  listEl.textContent = '';
+
+  const days = outlook?.days || [];
+  if (days.length === 0) {
+    if (highlightEl) {
+      highlightEl.textContent = t(lang, 'summaryNoData');
+      highlightEl.className = 'summary-highlight';
+    }
+    return '';
+  }
+
+  const speechParts = [];
+  const riskyDays = days.filter((d) => d.alertLevel !== 'none');
+  const bestDay = days.find((d) => d.dayIndex === outlook.bestDayIndex);
+
+  if (highlightEl) {
+    let text = '';
+    if (bestDay && bestDay.alertLevel === 'none') {
+      const bestLabel = dayLabels[bestDay.dayIndex] || '';
+      text = t(lang, 'summaryBestDay', bestLabel);
+      highlightEl.className = 'summary-highlight is-good';
+    } else if (riskyDays.length > 0) {
+      const names = riskyDays.map((d) => dayLabels[d.dayIndex] || '').filter(Boolean).join(', ');
+      text = t(lang, 'summaryCautionDays', names);
+      highlightEl.className = 'summary-highlight is-caution';
+    } else {
+      highlightEl.className = 'summary-highlight hidden';
+    }
+    highlightEl.textContent = text;
+    if (text) speechParts.push(text);
+  }
+
+  const partLabels = t(lang, 'summaryPart') || {};
+
+  for (const d of days) {
+    const dayLabel = dayLabels[d.dayIndex] || '';
+    const condLabel = getWeatherConditionLabelLocalized(d.dominantCode, lang);
+    const partText = d.precipPart ? partLabels[d.precipPart] || '' : '';
+
+    let precipSentence = t(lang, 'summaryDry');
+    if (d.totalSnow >= 0.4) {
+      precipSentence = capFirst(t(lang, 'summarySnow', d.totalSnow.toFixed(1), partText));
+    } else if (d.totalPrecip >= 1.5) {
+      precipSentence = capFirst(t(lang, 'summaryRain', d.totalPrecip.toFixed(1), partText));
+    } else if (d.totalPrecip >= 0.3) {
+      precipSentence = capFirst(t(lang, 'summaryLightRain', partText));
+    }
+
+    let windSentence = t(lang, 'summaryCalmWind');
+    if (d.maxGust >= 48) {
+      windSentence = t(lang, 'summaryStrongGusts', d.maxGust);
+    } else if (d.maxWind >= 24 || d.maxGust >= 34) {
+      windSentence = t(lang, 'summaryModWind', Math.max(d.maxWind, d.maxGust));
+    }
+
+    const tempStr =
+      d.minTemp !== null && d.maxTemp !== null
+        ? `${d.minTemp}° / ${d.maxTemp}°`
+        : '--';
+    const tempSpeech =
+      d.minTemp !== null && d.maxTemp !== null
+        ? t(lang, 'summaryTempRange', d.minTemp, d.maxTemp)
+        : '';
+
+    const card = document.createElement('div');
+    card.className = `summary-day-card${d.dayIndex === outlook.bestDayIndex && d.alertLevel === 'none' ? ' is-best' : ''}${d.alertLevel !== 'none' ? ` is-alert-${d.alertLevel}` : ''}`;
+
+    const top = document.createElement('div');
+    top.className = 'summary-day-top';
+
+    const left = document.createElement('div');
+    left.className = 'summary-day-left';
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'summary-day-icon';
+    iconWrap.innerHTML = getWeatherIconSvg(d.dominantCode, true);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'summary-day-name';
+    nameEl.textContent = dayLabel;
+
+    left.appendChild(iconWrap);
+    left.appendChild(nameEl);
+
+    const tempsEl = document.createElement('span');
+    tempsEl.className = 'summary-day-temps';
+    tempsEl.textContent = tempStr;
+
+    top.appendChild(left);
+    top.appendChild(tempsEl);
+
+    const bodyEl = document.createElement('p');
+    bodyEl.className = 'summary-day-text';
+    bodyEl.textContent = `${condLabel}. ${precipSentence}. ${windSentence}.`;
+
+    card.appendChild(top);
+    card.appendChild(bodyEl);
+    listEl.appendChild(card);
+
+    speechParts.push(
+      `${dayLabel}: ${condLabel}${tempSpeech ? ', ' + tempSpeech : ''}. ${precipSentence}. ${windSentence}.`
+    );
+  }
+
+  return speechParts.join(' ');
+}
