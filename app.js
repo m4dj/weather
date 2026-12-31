@@ -1847,7 +1847,7 @@ if ('serviceWorker' in navigator) {
     });
 
     navigator.serviceWorker
-      .register('./sw.js', { updateViaCache: 'none' })
+      .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {

@@ -1,4 +1,6 @@
-const CACHE_NAME = 'weather-m4dj-shell-v16';
+const CACHE_PREFIX = 'weather-m4dj-shell-';
+const CACHE_NAME = `${CACHE_PREFIX}v17`;
+const SCOPE_PATH = new URL('./', self.location.href).pathname;
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -58,7 +60,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_NAME)
+            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
             .map((k) => caches.delete(k))
         )
       )
@@ -76,6 +78,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Always fetch live API weather & map tiles from network
   if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(SCOPE_PATH)) return;
   // Never intercept dev-server internal modules
   if (
     url.pathname.startsWith('/@vite') ||
@@ -105,11 +108,13 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() =>
-        caches.match(request).then((cached) => {
-          if (cached) return cached;
-          if (request.mode === 'navigate') return caches.match('./index.html');
-          return undefined;
-        })
+        caches.open(CACHE_NAME).then((cache) =>
+          cache.match(request).then((cached) => {
+            if (cached) return cached;
+            if (request.mode === 'navigate') return cache.match('./index.html');
+            return undefined;
+          })
+        )
       )
   );
 });
