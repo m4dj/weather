@@ -161,9 +161,17 @@ export function renderHourlyWeatherStrip(
       }
     }
 
+    const isSnowIconCode =
+      (item.weatherCode >= 71 && item.weatherCode <= 77) ||
+      item.weatherCode === 85 ||
+      item.weatherCode === 86;
+    const isSnowDominant =
+      isSnow && (!isAvailable || precipVal < 0.1 || snowVal >= precipVal * 0.45);
+    const iconCode = isSnowDominant && !isSnowIconCode ? 73 : item.weatherCode;
+
     btn.innerHTML = `
       <span class="hour-chip-time">${item.label}</span>
-      <span class="hour-chip-icon" aria-hidden="true">${getWeatherIconSvg(item.weatherCode, item.isDay)}</span>
+      <span class="hour-chip-icon" aria-hidden="true">${getWeatherIconSvg(iconCode, item.isDay)}</span>
       <span class="hour-chip-temp">${tempStr}</span>
       ${precipMarkup}
     `;
