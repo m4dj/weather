@@ -198,13 +198,8 @@ const dom = {
   forecastSummaryModal: document.getElementById('forecast-summary-modal'),
   forecastSummaryTitle: document.getElementById('forecast-summary-title'),
   forecastSummarySubtitle: document.getElementById('forecast-summary-subtitle'),
-  forecastSummaryAudioBtn: document.getElementById('forecast-summary-audio-btn'),
-  forecastSummaryAudioPlay: document.getElementById('forecast-summary-audio-play'),
-  forecastSummaryAudioStop: document.getElementById('forecast-summary-audio-stop'),
-  forecastSummaryAudioLabel: document.getElementById('forecast-summary-audio-label'),
   forecastSummaryClose: document.getElementById('forecast-summary-close'),
   forecastSummaryHighlight: document.getElementById('forecast-summary-highlight'),
-  forecastSummaryVoiceNote: document.getElementById('forecast-summary-voice-note'),
   forecastSummaryList: document.getElementById('forecast-summary-list'),
   forecastSummaryFooter: document.getElementById('forecast-summary-footer'),
   weatherAlertBtn: document.getElementById('weather-alert-btn'),
@@ -540,134 +535,91 @@ function updateWeatherAlertsUI(dayLabels) {
   renderWeatherAlertsModal(dom.weatherAlertBody, result, state.lang);
 }
 
-const isSpeechSupported =
-  typeof window !== 'undefined' &&
-  'speechSynthesis' in window &&
-  typeof window.SpeechSynthesisUtterance === 'function';
+let summaryPlaceAbortController = null;
+const summaryPlaceCache = new Map();
 
-let currentForecastSpeechText = '';
-let isSpeakingForecast = false;
+function approxDistanceKm(lat1, lon1, lat2, lon2) {
+  const cosLat = Math.cos((((lat1 + lat2) * 0.5) * Math.PI) / 180);
+  const dLatKm = (lat2 - lat1) * 111.32;
+  const dLonKm = (lon2 - lon1) * 111.32 * cosLat;
+  return Math.hypot(dLatKm, dLonKm);
+}
 
-function syncSummaryAudioBtnUI() {
-  if (!dom.forecastSummaryAudioBtn) return;
-  if (!isSpeechSupported) {
-    dom.forecastSummaryAudioBtn.classList.add('hidden');
+function formatCenterCoords(lat, lng) {
+  const latDir = lat >= 0 ? 'N' : 'S';
+  const lngDir = lng >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(2)}°${latDir}, ${Math.abs(lng).toFixed(2)}°${lngDir}`;
+}
+
+function updateForecastSummarySubtitle(center, resolvePlace = false) {
+  if (!dom.forecastSummarySubtitle) return;
+  const sel = state.selectedLocation;
+  const hasNamedSelection =
+    sel &&
+    typeof sel.latitude === 'number' &&
+    typeof sel.longitude === 'number' &&
+    sel.country !== 'GPS' &&
+    Boolean(sel.name);
+
+  if (
+    hasNamedSelection &&
+    approxDistanceKm(center.lat, center.lng, sel.latitude, sel.longitude) <= 5
+  ) {
+    if (summaryPlaceAbortController) {
+      summaryPlaceAbortController.abort();
+      summaryPlaceAbortController = null;
+    }
+    dom.forecastSummarySubtitle.textContent = sel.name;
     return;
   }
-  const hasText = Boolean(currentForecastSpeechText);
-  dom.forecastSummaryAudioBtn.classList.toggle('hidden', !hasText);
-  dom.forecastSummaryAudioBtn.classList.toggle('is-playing', isSpeakingForecast);
-  const label = t(state.lang, isSpeakingForecast ? 'summaryStop' : 'summaryListen');
-  dom.forecastSummaryAudioBtn.title = label;
-  dom.forecastSummaryAudioBtn.setAttribute('aria-label', label);
-  if (dom.forecastSummaryAudioLabel) {
-    dom.forecastSummaryAudioLabel.textContent = label;
-  }
-  dom.forecastSummaryAudioPlay?.classList.toggle('hidden', isSpeakingForecast);
-  dom.forecastSummaryAudioStop?.classList.toggle('hidden', !isSpeakingForecast);
-}
 
-function stopForecastSpeech() {
-  if (isSpeechSupported) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // ignore synthesis cancel errors on older mobile browsers
-    }
-  }
-  isSpeakingForecast = false;
-  syncSummaryAudioBtnUI();
-}
-
-function pickVoiceForLang(lang) {
-  if (!isSpeechSupported) return null;
-  const voices = window.speechSynthesis.getVoices() || [];
-  if (voices.length === 0) return null;
-  const targetPrefix = lang === 'sl' ? 'sl' : 'en';
-  const exactLocale = lang === 'sl' ? 'sl-si' : 'en-gb';
-  return (
-    voices.find((v) => v.lang && v.lang.toLowerCase() === exactLocale) ||
-    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetPrefix)) ||
-    null
-  );
-}
-
-function toggleForecastSpeech() {
-  if (!isSpeechSupported) return;
-  if (isSpeakingForecast) {
-    stopForecastSpeech();
+  const cacheKey = `${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
+  const cached = summaryPlaceCache.get(cacheKey);
+  if (cached) {
+    dom.forecastSummarySubtitle.textContent = cached;
     return;
   }
-  if (!currentForecastSpeechText) return;
 
-  try {
-    window.speechSynthesis.cancel();
-  } catch {
-    // ignore
+  dom.forecastSummarySubtitle.textContent = formatCenterCoords(center.lat, center.lng);
+
+  if (!resolvePlace) return;
+  if (summaryPlaceAbortController) {
+    summaryPlaceAbortController.abort();
   }
+  const controller = new AbortController();
+  summaryPlaceAbortController = controller;
+  const reqLat = center.lat;
+  const reqLng = center.lng;
 
-  const matchedVoice = pickVoiceForLang(state.lang);
-  if (dom.forecastSummaryVoiceNote) {
-    if (!matchedVoice) {
-      dom.forecastSummaryVoiceNote.textContent = t(state.lang, 'summaryNoVoice');
-      dom.forecastSummaryVoiceNote.classList.remove('hidden');
-    } else {
-      dom.forecastSummaryVoiceNote.textContent = '';
-      dom.forecastSummaryVoiceNote.classList.add('hidden');
+  reverseGeocodeNearby(reqLat, reqLng, controller.signal).then((names) => {
+    if (summaryPlaceAbortController !== controller || !dom.forecastSummarySubtitle) {
+      return;
     }
-  }
-
-  const utterance = new window.SpeechSynthesisUtterance(currentForecastSpeechText);
-  utterance.lang = state.lang === 'sl' ? 'sl-SI' : 'en-GB';
-  if (matchedVoice) utterance.voice = matchedVoice;
-  utterance.rate = 0.98;
-  utterance.onend = () => {
-    isSpeakingForecast = false;
-    syncSummaryAudioBtnUI();
-  };
-  utterance.onerror = () => {
-    isSpeakingForecast = false;
-    syncSummaryAudioBtnUI();
-  };
-
-  isSpeakingForecast = true;
-  syncSummaryAudioBtnUI();
-  try {
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    isSpeakingForecast = false;
-    syncSummaryAudioBtnUI();
-  }
+    summaryPlaceAbortController = null;
+    if (names.length > 0) {
+      const label = names[0];
+      if (summaryPlaceCache.size > 40) summaryPlaceCache.clear();
+      summaryPlaceCache.set(cacheKey, label);
+      dom.forecastSummarySubtitle.textContent = label;
+    }
+  });
 }
 
-if (isSpeechSupported) {
-  try {
-    window.speechSynthesis.getVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
-      if (dom.forecastSummaryVoiceNote && !dom.forecastSummaryVoiceNote.classList.contains('hidden')) {
-        if (pickVoiceForLang(state.lang)) {
-          dom.forecastSummaryVoiceNote.textContent = '';
-          dom.forecastSummaryVoiceNote.classList.add('hidden');
-        }
-      }
-    });
-  } catch {
-    // ignore
-  }
-}
-
-function updateForecastSummaryUI(dayLabels) {
+function updateForecastSummaryUI(dayLabels, options = {}) {
   if (!dom.forecastSummaryBtn) return;
   const labels = dayLabels || getDayLabels(state.gridData?.times, state.lang);
+  const center = map.getCenter();
+  const isModalOpen = Boolean(
+    dom.forecastSummaryModal && !dom.forecastSummaryModal.classList.contains('hidden')
+  );
+
   dom.forecastSummaryBtn.title = t(state.lang, 'summaryBtnTitle');
   dom.forecastSummaryBtn.setAttribute('aria-label', t(state.lang, 'summaryBtnAria'));
 
   if (dom.forecastSummaryTitle) {
     dom.forecastSummaryTitle.textContent = t(state.lang, 'summaryModalTitle');
   }
-  if (dom.forecastSummarySubtitle) {
-    dom.forecastSummarySubtitle.textContent = state.selectedLocation?.name || '';
-  }
+  updateForecastSummarySubtitle(center, Boolean(options.resolvePlace || isModalOpen));
   if (dom.forecastSummaryClose) {
     dom.forecastSummaryClose.title = t(state.lang, 'close');
     dom.forecastSummaryClose.setAttribute('aria-label', t(state.lang, 'close'));
@@ -676,22 +628,20 @@ function updateForecastSummaryUI(dayLabels) {
     dom.forecastSummaryFooter.textContent = t(state.lang, 'summaryFooter');
   }
 
-  const outlook = computeFourDayOutlook(state.gridData, map.getBounds());
-  currentForecastSpeechText = renderForecastSummaryModal(
+  const outlook = computeFourDayOutlook(state.gridData, map.getBounds(), center);
+  renderForecastSummaryModal(
     dom.forecastSummaryHighlight,
     dom.forecastSummaryList,
     outlook,
     labels,
     state.lang
   );
-  syncSummaryAudioBtnUI();
 }
 
 function closeForecastSummaryModal() {
-  stopForecastSpeech();
-  if (dom.forecastSummaryVoiceNote) {
-    dom.forecastSummaryVoiceNote.textContent = '';
-    dom.forecastSummaryVoiceNote.classList.add('hidden');
+  if (summaryPlaceAbortController) {
+    summaryPlaceAbortController.abort();
+    summaryPlaceAbortController = null;
   }
   dom.forecastSummaryModal?.classList.add('hidden');
 }
@@ -1072,15 +1022,10 @@ function applyMapStyle(styleId) {
 }
 
 function applyLanguage(lang) {
-  stopForecastSpeech();
   const nextLang = normalizeLang(lang);
   state.lang = nextLang;
   localStorage.setItem(LANG_STORAGE_KEY, nextLang);
   document.documentElement.lang = nextLang;
-  if (dom.forecastSummaryVoiceNote) {
-    dom.forecastSummaryVoiceNote.textContent = '';
-    dom.forecastSummaryVoiceNote.classList.add('hidden');
-  }
 
   if (dom.langLabel) dom.langLabel.textContent = t(nextLang, 'langBadge');
   if (dom.langToggle) {
@@ -1361,13 +1306,8 @@ dom.forecastSummaryBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
   closePopovers();
   dom.weatherAlertModal?.classList.add('hidden');
-  updateForecastSummaryUI();
+  updateForecastSummaryUI(null, { resolvePlace: true });
   dom.forecastSummaryModal?.classList.remove('hidden');
-});
-
-dom.forecastSummaryAudioBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  toggleForecastSpeech();
 });
 
 dom.forecastSummaryClose?.addEventListener('click', () => {

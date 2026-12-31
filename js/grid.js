@@ -579,19 +579,47 @@ export function computeDailyWeatherAlerts(gridData, bounds, dayIndex) {
 }
 
 /**
- * Computes a concise 4-day weather outlook for the center of the current area,
- * enriched with daily severe-weather alerts across the visible bounds.
+ * Computes a concise 4-day weather outlook for the grid point closest to
+ * centerLatLng (or the current visible bounds center), enriched with daily
+ * severe-weather alerts across the visible bounds.
  */
-export function computeFourDayOutlook(gridData, bounds) {
+export function computeFourDayOutlook(gridData, bounds, centerLatLng = null) {
   if (!gridData || !gridData.points?.length) {
     return { days: [], bestDayIndex: -1 };
   }
 
-  const centerIdx = Math.min(
-    gridData.points.length - 1,
-    Math.floor(gridData.rows / 2) * gridData.cols + Math.floor(gridData.cols / 2)
-  );
-  const centerPt = gridData.points[centerIdx] || gridData.points[0];
+  const target =
+    centerLatLng &&
+    typeof centerLatLng.lat === 'number' &&
+    typeof centerLatLng.lng === 'number'
+      ? centerLatLng
+      : typeof bounds?.getCenter === 'function'
+      ? bounds.getCenter()
+      : null;
+
+  let centerPt = null;
+  if (target) {
+    let bestDistSq = Infinity;
+    const cosLat = Math.cos((target.lat * Math.PI) / 180);
+    for (const pt of gridData.points) {
+      if (!pt?.hourly) continue;
+      const dLat = pt.lat - target.lat;
+      const dLon = (pt.lon - target.lng) * cosLat;
+      const distSq = dLat * dLat + dLon * dLon;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        centerPt = pt;
+      }
+    }
+  }
+  if (!centerPt) {
+    const centerIdx = Math.min(
+      gridData.points.length - 1,
+      Math.floor(gridData.rows / 2) * gridData.cols + Math.floor(gridData.cols / 2)
+    );
+    centerPt = gridData.points[centerIdx] || gridData.points[0];
+  }
+
   const h = centerPt?.hourly;
   if (!h) return { days: [], bestDayIndex: -1 };
 

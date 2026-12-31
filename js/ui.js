@@ -888,7 +888,7 @@ function capFirst(str) {
 }
 
 /**
- * Renders the concise 4-day outlook modal and returns the clean spoken summary string.
+ * Renders the concise 4-day outlook modal.
  */
 export function renderForecastSummaryModal(
   highlightEl,
@@ -897,7 +897,7 @@ export function renderForecastSummaryModal(
   dayLabels,
   lang = DEFAULT_LANG
 ) {
-  if (!listEl) return '';
+  if (!listEl) return;
   listEl.textContent = '';
 
   const days = outlook?.days || [];
@@ -906,10 +906,9 @@ export function renderForecastSummaryModal(
       highlightEl.textContent = t(lang, 'summaryNoData');
       highlightEl.className = 'summary-highlight';
     }
-    return '';
+    return;
   }
 
-  const speechParts = [];
   const riskyDays = days.filter((d) => d.alertLevel !== 'none');
   const bestDay = days.find((d) => d.dayIndex === outlook.bestDayIndex);
 
@@ -927,7 +926,6 @@ export function renderForecastSummaryModal(
       highlightEl.className = 'summary-highlight hidden';
     }
     highlightEl.textContent = text;
-    if (text) speechParts.push(text);
   }
 
   const partLabels = t(lang, 'summaryPart') || {};
@@ -957,10 +955,6 @@ export function renderForecastSummaryModal(
       d.minTemp !== null && d.maxTemp !== null
         ? `${d.minTemp}° / ${d.maxTemp}°`
         : '--';
-    const tempSpeech =
-      d.minTemp !== null && d.maxTemp !== null
-        ? t(lang, 'summaryTempRange', d.minTemp, d.maxTemp)
-        : '';
 
     const card = document.createElement('div');
     card.className = `summary-day-card${d.dayIndex === outlook.bestDayIndex && d.alertLevel === 'none' ? ' is-best' : ''}${d.alertLevel !== 'none' ? ` is-alert-${d.alertLevel}` : ''}`;
@@ -996,11 +990,5 @@ export function renderForecastSummaryModal(
     card.appendChild(top);
     card.appendChild(bodyEl);
     listEl.appendChild(card);
-
-    speechParts.push(
-      `${dayLabel}: ${condLabel}${tempSpeech ? ', ' + tempSpeech : ''}. ${precipSentence}. ${windSentence}.`
-    );
   }
-
-  return speechParts.join(' ');
 }
