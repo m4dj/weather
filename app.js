@@ -222,6 +222,7 @@ const dom = {
   iconPlay: document.getElementById('icon-play'),
   iconPause: document.getElementById('icon-pause'),
   hourSlider: document.getElementById('hour-slider'),
+  sliderTicks: document.getElementById('slider-ticks'),
   appVersion: document.getElementById('app-version'),
   sourceModelInfo: document.getElementById('source-model-info'),
   sourceMapInfo: document.getElementById('source-map-info'),
@@ -425,7 +426,12 @@ function syncTimelineUI() {
   timeSpan.className = 'forecast-time';
   timeSpan.textContent = timeLabel;
   dom.forecastDatetime.appendChild(timeSpan);
-  dom.hourSlider.value = String(Math.floor(state.hourInDay));
+  const startHour = getTimelineStartHour(state.dayIndex);
+  if (dom.hourSlider.min !== String(startHour)) {
+    dom.hourSlider.min = String(startHour);
+    updateSliderTicks(startHour);
+  }
+  dom.hourSlider.value = String(Math.max(startHour, Math.floor(state.hourInDay)));
   dom.speedToggle.textContent = PLAY_SPEEDS[state.speedIndex].label;
 
   dom.iconPlay.classList.toggle('hidden', state.isPlaying);
@@ -472,13 +478,47 @@ function syncTimelineDockOffset() {
   syncOpenPopoverMaxHeight();
 }
 
+function getTimelineStartHour(dayIndex) {
+  if (dayIndex === 0) {
+    return Math.min(23, Math.max(0, new Date().getHours()));
+  }
+  return 6;
+}
+
+function updateSliderTicks(startHour) {
+  if (!dom.sliderTicks) return;
+  const maxHour = 23;
+  const span = maxHour - startHour;
+  const rawValues =
+    span <= 1
+      ? [startHour, maxHour]
+      : span <= 4
+      ? Array.from({ length: span + 1 }, (_, i) => startHour + i)
+      : [0, 0.25, 0.5, 0.75, 1].map((frac) => Math.round(startHour + span * frac));
+  const unique = [...new Set(rawValues)];
+  dom.sliderTicks.textContent = '';
+  for (const hr of unique) {
+    const spanEl = document.createElement('span');
+    spanEl.textContent = `${String(hr).padStart(2, '0')}:00`;
+    dom.sliderTicks.appendChild(spanEl);
+  }
+}
+
 function updateCenterHourlyUI() {
   const center = map.getCenter();
+  const startHour = getTimelineStartHour(state.dayIndex);
+  if (state.hourInDay < startHour) {
+    state.hourInDay = startHour;
+  }
+  dom.hourSlider.min = String(startHour);
+  updateSliderTicks(startHour);
+
   const items = computeCenterHourlyStrip(
     state.gridData,
     center.lat,
     center.lng,
-    state.dayIndex
+    state.dayIndex,
+    startHour
   );
   renderHourlyWeatherStrip(
     dom.hourlyWeatherStrip,
@@ -1205,6 +1245,7 @@ function animationTick(now) {
       (d) => activeModel.supportedDays?.[d] !== false
     ) ?? 3;
     const nextDay = state.dayIndex + 1 > maxSupportedDay ? 0 : state.dayIndex + 1;
+    state.hourInDay = getTimelineStartHour(nextDay);
     if (nextDay !== state.dayIndex) {
       state.dayIndex = nextDay;
       renderDayTabs(
@@ -1453,7 +1494,31 @@ if (dom.timelineDock && typeof ResizeObserver !== 'undefined') {
   const dockObserver = new ResizeObserver(syncTimelineDockOffset);
   dockObserver.observe(dom.timelineDock);
 }
-window.addEventListener('resize', syncTimelineDockOffset);
+let orientationFixTimers = [];
+
+function handleViewportResize() {
+  syncTimelineDockOffset();
+  orientationFixTimers.forEach((id) => clearTimeout(id));
+  orientationFixTimers = [80, 280].map((delay) =>
+    setTimeout(() => {
+      map.invalidateSize({ animate: false, pan: false });
+      layersController.render();
+      syncTimelineDockOffset();
+      loadWeatherForViewport(false);
+    }, delay)
+  );
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.addEventListener('orientationchange', handleViewportResize);
+window.visualViewport?.addEventListener('resize', syncTimelineDockOffset);
+
+// Softly request portrait lock when supported (e.g., installed standalone PWA)
+try {
+  window.screen?.orientation?.lock?.('portrait')?.catch?.(() => {});
+} catch {
+  // Ignore on browsers that disallow orientation lock outside fullscreen/PWA
+}
 
 dom.speedToggle.addEventListener('click', () => {
   state.speedIndex = (state.speedIndex + 1) % PLAY_SPEEDS.length;

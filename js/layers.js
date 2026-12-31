@@ -257,6 +257,7 @@ export class WeatherLayersController {
     // Cached marker pool keyed by grid index
     this.tempMarkers = new Map();
     this.windMarkers = new Map();
+    this.lastSize = { x: 0, y: 0 };
 
     // Animation state (runs only while precip/snow layer is active with wet points)
     this.animRafId = null;
@@ -290,6 +291,7 @@ export class WeatherLayersController {
 
   syncCanvasTransform() {
     const size = this.map.getSize();
+    if (!size || size.x <= 0 || size.y <= 0) return false;
     const topLeft = this.map.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setPosition(this.canvas, topLeft);
     L.DomUtil.setPosition(this.animCanvas, topLeft);
@@ -301,14 +303,25 @@ export class WeatherLayersController {
       this.animCanvas.width = size.x;
       this.animCanvas.height = size.y;
     }
+    return true;
   }
 
   render() {
-    this.syncCanvasTransform();
+    if (!this.syncCanvasTransform()) return;
     const ctx = this.ctx;
     const width = this.canvas.width;
     const height = this.canvas.height;
     ctx.clearRect(0, 0, width, height);
+
+    if (
+      this.lastSize.x > 0 &&
+      this.lastSize.y > 0 &&
+      (Math.abs(this.lastSize.x - width) > 40 || Math.abs(this.lastSize.y - height) > 40)
+    ) {
+      // Rebuild marker DOM positions cleanly after major resize / orientation flips
+      this.clearMarkers();
+    }
+    this.lastSize = { x: width, y: height };
 
     if (!this.snapshot || !this.snapshot.values?.length) {
       this.clearMarkers();
@@ -925,13 +938,16 @@ export class WeatherLayersController {
     const minSpacingPx = zoom >= 12 ? 64 : zoom >= 9 ? 82 : 104;
     const decimals = zoom >= 12 ? 1 : 0;
 
+    const topMargin = Math.min(68, Math.max(46, Math.round(this.canvas.height * 0.14)));
+    const bottomMargin = Math.min(120, Math.max(82, Math.round(this.canvas.height * 0.24)));
+
     const visibleCandidates = [];
     for (let i = 0; i < this.snapshot.values.length; i++) {
       const pt = this.snapshot.values[i];
       if (!Number.isFinite(pt.temp) || !bounds.contains([pt.lat, pt.lon])) continue;
       const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
       // Keep away from top HUD & bottom timeline edges
-      if (screen.y < 68 || screen.y > this.canvas.height - 120) continue;
+      if (screen.y < topMargin || screen.y > this.canvas.height - bottomMargin) continue;
       if (screen.x < 32 || screen.x > this.canvas.width - 32) continue;
       visibleCandidates.push({ index: i, pt, screen });
     }
@@ -1017,11 +1033,14 @@ export class WeatherLayersController {
     const kept = new Map();
     const acceptedScreens = [];
 
+    const topMargin = Math.min(70, Math.max(46, Math.round(this.canvas.height * 0.14)));
+    const bottomMargin = Math.min(120, Math.max(82, Math.round(this.canvas.height * 0.24)));
+
     for (let i = 0; i < this.snapshot.values.length; i++) {
       const pt = this.snapshot.values[i];
       if (!Number.isFinite(pt.windSpeed) || !bounds.contains([pt.lat, pt.lon])) continue;
       const screen = this.map.latLngToContainerPoint([pt.lat, pt.lon]);
-      if (screen.y < 70 || screen.y > this.canvas.height - 120) continue;
+      if (screen.y < topMargin || screen.y > this.canvas.height - bottomMargin) continue;
       if (screen.x < 36 || screen.x > this.canvas.width - 36) continue;
 
       const overlaps = acceptedScreens.some(

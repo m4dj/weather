@@ -173,7 +173,12 @@ export function renderHourlyWeatherStrip(
   }
 
   container.dataset.activeHour = String(activeHour);
-  scrollActiveHourChipIntoView(container, activeHour, 'auto');
+  const activeIdx = hourlyItems.findIndex((it) => it.hour === activeHour);
+  if (activeIdx <= 1) {
+    container.scrollLeft = 0;
+  } else {
+    scrollActiveHourChipIntoView(container, activeHour, 'auto');
+  }
 }
 
 function scrollActiveHourChipIntoView(container, activeHour, behavior = 'smooth') {

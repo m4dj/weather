@@ -169,11 +169,17 @@ export function computeVisibleAreaMinMax(gridData, bounds, dayIndex) {
 }
 
 /**
- * Computes a 24-hour forecast strip (00..23) at the visible area center
+ * Computes an hourly forecast strip (startHour..23) at the visible area center
  * for the selected forecast day, using bilinear interpolation for temperature
  * and precipitation/snowfall, and the nearest grid point's WMO weather_code.
  */
-export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayIndex) {
+export function computeCenterHourlyStrip(
+  gridData,
+  centerLat,
+  centerLon,
+  dayIndex,
+  startHour = 0
+) {
   if (!gridData || !gridData.points?.length) return [];
 
   const { rows, cols, minLat, maxLat, minLon, maxLon, points } = gridData;
@@ -203,6 +209,7 @@ export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayInde
   const baseIdx = dayIndex * 24;
   const maxLen = nearestPt?.hourly?.temperature_2m?.length || 0;
   const items = [];
+  const safeStart = Math.max(0, Math.min(23, Math.floor(startHour)));
 
   const bilerpHourly = (field, idx) => {
     const a = lerp(p00.hourly[field]?.[idx], p10.hourly[field]?.[idx], tx);
@@ -211,7 +218,7 @@ export function computeCenterHourlyStrip(gridData, centerLat, centerLon, dayInde
     return typeof val === 'number' && Number.isFinite(val) ? val : null;
   };
 
-  for (let h = 0; h < 24; h++) {
+  for (let h = safeStart; h < 24; h++) {
     const idx = baseIdx + h;
     let temp = null;
     let precip = 0;
