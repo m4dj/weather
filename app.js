@@ -426,12 +426,19 @@ function syncTimelineUI() {
   timeSpan.className = 'forecast-time';
   timeSpan.textContent = timeLabel;
   dom.forecastDatetime.appendChild(timeSpan);
-  const startHour = getTimelineStartHour(state.dayIndex);
-  if (dom.hourSlider.min !== String(startHour)) {
-    dom.hourSlider.min = String(startHour);
-    updateSliderTicks(startHour);
+  const range = getTimelineRange(state.dayIndex, state.gridData?.times?.length || 96);
+  const startStr = String(range.startHour);
+  const endStr = String(range.endHour);
+  if (dom.hourSlider.min !== startStr || dom.hourSlider.max !== endStr) {
+    dom.hourSlider.min = startStr;
+    dom.hourSlider.max = endStr;
+    updateSliderTicks(range.startHour, range.endHour);
   }
-  dom.hourSlider.value = String(Math.max(startHour, Math.floor(state.hourInDay)));
+  const clampedHour = Math.min(
+    range.endHour,
+    Math.max(range.startHour, Math.floor(state.hourInDay))
+  );
+  dom.hourSlider.value = String(clampedHour);
   dom.speedToggle.textContent = PLAY_SPEEDS[state.speedIndex].label;
 
   dom.iconPlay.classList.toggle('hidden', state.isPlaying);
@@ -440,15 +447,14 @@ function syncTimelineUI() {
     'aria-label',
     state.isPlaying ? t(state.lang, 'pauseAria') : t(state.lang, 'playAria')
   );
-  setActiveHourlyStripHour(
-    dom.hourlyWeatherStrip,
-    Math.floor(state.hourInDay)
-  );
+  setActiveHourlyStripHour(dom.hourlyWeatherStrip, clampedHour);
+  const activeDayForSun = Math.min(3, Math.floor(globalHour / 24));
+  const hourInActiveDay = globalHour % 24;
   updateSunArcDisplay(
     dom.sunArc,
     state.gridData?.daily,
-    state.dayIndex,
-    state.hourInDay,
+    activeDayForSun,
+    hourInActiveDay,
     state.lang
   );
 }
@@ -478,20 +484,30 @@ function syncTimelineDockOffset() {
   syncOpenPopoverMaxHeight();
 }
 
-function getTimelineStartHour(dayIndex) {
+function getTimelineRange(dayIndex, maxTotalHours = 96) {
+  const safeMaxTotal = Math.max(24, maxTotalHours);
   if (dayIndex === 0) {
-    return Math.min(23, Math.max(0, new Date().getHours()));
+    const startHour = Math.min(23, Math.max(0, new Date().getHours()));
+    const desiredEnd = Math.max(23, startHour + 11);
+    const endHour = Math.min(Math.max(startHour, safeMaxTotal - 1), desiredEnd);
+    return { startHour, endHour };
   }
-  return 6;
+  const startHour = 6;
+  const remainingInDay = safeMaxTotal - dayIndex * 24 - 1;
+  const endHour = Math.min(23, Math.max(startHour, remainingInDay));
+  return { startHour, endHour };
 }
 
-function updateSliderTicks(startHour) {
+function getTimelineStartHour(dayIndex) {
+  return getTimelineRange(dayIndex, state.gridData?.times?.length || 96).startHour;
+}
+
+function updateSliderTicks(startHour, endHour = 23) {
   if (!dom.sliderTicks) return;
-  const maxHour = 23;
-  const span = maxHour - startHour;
+  const span = Math.max(0, endHour - startHour);
   const rawValues =
     span <= 1
-      ? [startHour, maxHour]
+      ? [startHour, endHour]
       : span <= 4
       ? Array.from({ length: span + 1 }, (_, i) => startHour + i)
       : [0, 0.25, 0.5, 0.75, 1].map((frac) => Math.round(startHour + span * frac));
@@ -499,26 +515,33 @@ function updateSliderTicks(startHour) {
   dom.sliderTicks.textContent = '';
   for (const hr of unique) {
     const spanEl = document.createElement('span');
-    spanEl.textContent = `${String(hr).padStart(2, '0')}:00`;
+    spanEl.textContent = `${String(hr % 24).padStart(2, '0')}:00`;
     dom.sliderTicks.appendChild(spanEl);
   }
 }
 
 function updateCenterHourlyUI() {
   const center = map.getCenter();
-  const startHour = getTimelineStartHour(state.dayIndex);
+  const { startHour, endHour } = getTimelineRange(
+    state.dayIndex,
+    state.gridData?.times?.length || 96
+  );
   if (state.hourInDay < startHour) {
     state.hourInDay = startHour;
+  } else if (state.hourInDay > endHour) {
+    state.hourInDay = endHour;
   }
   dom.hourSlider.min = String(startHour);
-  updateSliderTicks(startHour);
+  dom.hourSlider.max = String(endHour);
+  updateSliderTicks(startHour, endHour);
 
   const items = computeCenterHourlyStrip(
     state.gridData,
     center.lat,
     center.lng,
     state.dayIndex,
-    startHour
+    startHour,
+    endHour
   );
   renderHourlyWeatherStrip(
     dom.hourlyWeatherStrip,
@@ -1238,15 +1261,23 @@ function animationTick(now) {
   const speed = PLAY_SPEEDS[state.speedIndex].hoursPerSecond;
   state.hourInDay += dtSec * speed;
 
-  if (state.hourInDay >= 24) {
-    state.hourInDay -= 24;
+  const activeRange = getTimelineRange(
+    state.dayIndex,
+    state.gridData?.times?.length || 96
+  );
+  if (state.hourInDay >= activeRange.endHour + 1) {
     const activeModel = getSelectedModelMeta();
     const maxSupportedDay = [3, 2, 1, 0].find(
       (d) => activeModel.supportedDays?.[d] !== false
     ) ?? 3;
-    const nextDay = state.dayIndex + 1 > maxSupportedDay ? 0 : state.dayIndex + 1;
-    state.hourInDay = getTimelineStartHour(nextDay);
-    if (nextDay !== state.dayIndex) {
+    const prevDay = state.dayIndex;
+    const nextDay = prevDay + 1 > maxSupportedDay ? 0 : prevDay + 1;
+    const nextStart =
+      prevDay === 0 && activeRange.endHour > 23 && nextDay === 1
+        ? Math.min(23, Math.max(getTimelineStartHour(1), activeRange.endHour + 1 - 24))
+        : getTimelineStartHour(nextDay);
+    state.hourInDay = nextStart;
+    if (nextDay !== prevDay) {
       state.dayIndex = nextDay;
       renderDayTabs(
         dom.dayTabs,

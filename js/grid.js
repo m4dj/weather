@@ -169,16 +169,18 @@ export function computeVisibleAreaMinMax(gridData, bounds, dayIndex) {
 }
 
 /**
- * Computes an hourly forecast strip (startHour..23) at the visible area center
- * for the selected forecast day, using bilinear interpolation for temperature
- * and precipitation/snowfall, and the nearest grid point's WMO weather_code.
+ * Computes an hourly forecast strip (startHour..endHour, inclusive) at the
+ * visible area center for the selected forecast day, using bilinear
+ * interpolation for temperature and precipitation/snowfall, and the nearest
+ * grid point's WMO weather_code. Hours >= 24 seamlessly roll into the next day.
  */
 export function computeCenterHourlyStrip(
   gridData,
   centerLat,
   centerLon,
   dayIndex,
-  startHour = 0
+  startHour = 0,
+  endHour = 23
 ) {
   if (!gridData || !gridData.points?.length) return [];
 
@@ -210,6 +212,8 @@ export function computeCenterHourlyStrip(
   const maxLen = nearestPt?.hourly?.temperature_2m?.length || 0;
   const items = [];
   const safeStart = Math.max(0, Math.min(23, Math.floor(startHour)));
+  const maxOffsetHour = maxLen > baseIdx ? maxLen - baseIdx - 1 : Math.floor(endHour);
+  const safeEnd = Math.max(safeStart, Math.min(maxOffsetHour, Math.floor(endHour)));
 
   const bilerpHourly = (field, idx) => {
     const a = lerp(p00.hourly[field]?.[idx], p10.hourly[field]?.[idx], tx);
@@ -218,8 +222,10 @@ export function computeCenterHourlyStrip(
     return typeof val === 'number' && Number.isFinite(val) ? val : null;
   };
 
-  for (let h = safeStart; h < 24; h++) {
+  for (let h = safeStart; h <= safeEnd; h++) {
     const idx = baseIdx + h;
+    const displayHour = h % 24;
+    const dayOffset = Math.floor(h / 24);
     let temp = null;
     let precip = 0;
     let snow = 0;
@@ -234,12 +240,15 @@ export function computeCenterHourlyStrip(
 
     items.push({
       hour: h,
-      label: String(h).padStart(2, '0'),
+      displayHour,
+      dayOffset,
+      isNextDay: dayOffset > 0,
+      label: String(displayHour).padStart(2, '0'),
       temp,
       precip,
       snow,
       weatherCode,
-      isDay: h >= 6 && h <= 18,
+      isDay: displayHour >= 6 && displayHour <= 18,
     });
   }
 

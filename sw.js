@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'weather-m4dj-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v18`;
+const CACHE_NAME = `${CACHE_PREFIX}v19`;
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 const SHELL_ASSETS = [
   './',

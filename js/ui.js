@@ -115,11 +115,13 @@ export function renderHourlyWeatherStrip(
     const isAvailable =
       typeof item.temp === 'number' && Number.isFinite(item.temp);
     const isActive = item.hour === activeHour;
+    const isNextDay = Boolean(item.isNextDay);
+    const isNextDayStart = isNextDay && (item.displayHour ?? item.hour % 24) === 0;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.role = 'option';
     btn.dataset.hour = String(item.hour);
-    btn.className = `hour-chip${isActive ? ' active' : ''}${isAvailable ? '' : ' unavailable'}`;
+    btn.className = `hour-chip${isActive ? ' active' : ''}${isAvailable ? '' : ' unavailable'}${isNextDay ? ' is-next-day' : ''}${isNextDayStart ? ' is-next-day-start' : ''}`;
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     btn.disabled = !isAvailable;
 
@@ -130,10 +132,11 @@ export function renderHourlyWeatherStrip(
 
     const condLabel = getWeatherConditionLabelLocalized(item.weatherCode, lang);
     const tempStr = isAvailable ? `${Math.round(item.temp)}°` : '--';
+    const dayPrefix = isNextDay ? `${t(lang, 'tomorrow')} · ` : '';
 
     let tooltip = isAvailable
-      ? `${item.label}:00 · ${condLabel} · ${item.temp.toFixed(1)}°C`
-      : `${item.label}:00 · ${t(lang, 'unavailable')}`;
+      ? `${dayPrefix}${item.label}:00 · ${condLabel} · ${item.temp.toFixed(1)}°C`
+      : `${dayPrefix}${item.label}:00 · ${t(lang, 'unavailable')}`;
     if (isAvailable && precipVal >= 0.1) {
       tooltip += ` · ${precipVal.toFixed(1)} ${t(lang, 'precipUnitShort')}`;
     }

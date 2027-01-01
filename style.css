@@ -2074,6 +2074,31 @@ body.map-light .wind-speed-text {
   color: #fbbf24;
 }
 
+.hour-chip.is-next-day-start {
+  position: relative;
+  margin-left: 5px;
+}
+
+.hour-chip.is-next-day-start::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 14%;
+  bottom: 14%;
+  width: 1px;
+  border-radius: 1px;
+  background: rgba(148, 163, 184, 0.42);
+  pointer-events: none;
+}
+
+.hour-chip.is-next-day .hour-chip-time {
+  color: #7dd3fc;
+}
+
+.hour-chip.is-next-day.active .hour-chip-time {
+  color: #bae6fd;
+}
+
 .hour-chip.active .hour-chip-time {
   color: #fde047;
   font-weight: 700;
@@ -2191,6 +2216,14 @@ body.map-light .wind-speed-text {
   gap: 4px;
   padding: 8px 5px;
   border-radius: 9px;
+}
+
+.timeline-dock.is-expanded .hour-chip.is-next-day-start {
+  margin-left: 6px;
+}
+
+.timeline-dock.is-expanded .hour-chip.is-next-day-start::before {
+  left: -5px;
 }
 
 .timeline-dock.is-expanded .hour-chip-time {
